@@ -180,6 +180,37 @@
   margin-left:auto;
   gap:6px
 }
+.bottopia-canvas .bc-credit-balance {
+  display:inline-flex;
+  align-items:center;
+  min-height:30px;
+  padding:5px 9px;
+  border:1px solid var(--bc-line);
+  border-radius:7px;
+  color:var(--bc-text);
+  font-size:11px;
+  text-decoration:none;
+  white-space:nowrap
+}
+.bottopia-canvas .bc-agent-toggle { border-color:var(--bc-line) }
+.bc-generation-review {
+  position:absolute;
+  top:12px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:42;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  max-width:calc(100% - 24px);
+  padding:8px 10px;
+  border:1px solid var(--bc-line);
+  border-radius:10px;
+  background:var(--bc-panel);
+  box-shadow:0 6px 20px #0003
+}
+.bc-generation-review > span { font-size:11px; white-space:nowrap }
+.bc-generation-review button { font-size:11px }
 .bottopia-canvas .bc-project-actions select {
   height:28px;
   min-height:0;
@@ -1214,8 +1245,18 @@
 }
 @media(max-width:560px) {
   .bottopia-canvas .bc-project-bar {
-    gap:4px
+    gap:4px;
+    height:auto;
+    min-height:48px;
+    flex-basis:auto;
+    flex-wrap:wrap;
+    padding-bottom:5px
   }
+  .bc-project-actions { width:100%; margin-left:0; justify-content:flex-end }
+  .bc-project-actions > label { margin-right:auto }
+  .bottopia-canvas .bc-credit-balance { padding:5px 7px; font-size:10px }
+  .bottopia-canvas .bc-agent-toggle { font-size:11px }
+  .bc-generation-review { flex-wrap:wrap; justify-content:center }
   .bottopia-canvas .bc-tools-back {
     gap:5px;
     padding:3px;

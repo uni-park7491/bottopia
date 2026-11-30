@@ -67,7 +67,11 @@ export default function CreativeTools({ memberId, initialTab = 'canvas', initial
         <button onClick={() => selectTab('audio')}>TTS</button>
         <button onClick={() => selectTab('watermark')}>워터마크</button>
         <button onClick={() => selectTab('qr')}>QR 코드</button>
-        <div><Link href="/tools/feedback">피드백</Link><Link href="/">홈으로 ↗</Link></div>
+        <div>
+          {/* Document navigation leaves the workspace with fresh isolation headers. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/credits">내 크레딧</a><Link href="/tools/feedback">피드백</Link><Link href="/">홈으로 ↗</Link>
+        </div>
       </div>
     </>}
     <div className="canvas-tool-host" hidden={tab !== 'canvas'} inert={toolMenuOpen}>{visited.canvas && <CanvasWorkspace memberId={memberId} onOpenTools={() => { toolMenuOpener.current = document.activeElement as HTMLElement; setToolMenuOpen(value => !value); }} />}</div>

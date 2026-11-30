@@ -1,4 +1,4 @@
-import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { readJsonObject, sameSiteMutation } from '../request-policy.ts';
 import { MODELS, getCanvasModel } from './models.ts';
@@ -7,6 +7,7 @@ import { submitBeat, pollBeat } from './beat-provider.ts';
 import { submitOpenSand, pollOpenSand, OPENSAND_CONFIGURATION_NOTE, OPENSAND_ROUTE_VERIFIED } from './opensand-provider.ts';
 import { submitSume, pollSume } from './sume-provider.ts';
 import type { CanvasInputReference, GenerationRequest, MediaKind, ProviderInput, ProviderResult } from './types.ts';
+import { CreditError, type CanvasBilling } from '../credits/types.ts';
 
 type Env = Record<string, string | undefined>;
 type Owner = { id: string };
@@ -17,11 +18,11 @@ type Storage = {
   remove(keys: string[]): Promise<{ error: unknown }>;
 };
 export type CanvasDependencies = {
-  env: Env; owner(): Promise<Owner | null>; currentUser(): Promise<Owner | null>;
+  env: Env; owner?(): Promise<Owner | null>; currentUser(): Promise<Owner | null>;
   guard(request: Request, action: string, limit: number, userId?: string): Promise<Response | null>;
-  storage(): Storage; fetcher?: typeof fetch; now?: () => number;
+  storage(): Storage; billing?: CanvasBilling; wallet?(userId: string): Promise<{ availableCredits: number }>; fetcher?: typeof fetch; now?: () => number;
 };
-type Receipt = { v: 1; ownerId: string; providerId: 'opensand' | 'beat' | 'kie' | 'sume'; modelId: string; taskId: string; issuedAt: number };
+type Receipt = { v: 1; ownerId: string; providerId: 'opensand' | 'beat' | 'kie' | 'sume'; modelId: string; taskId: string; issuedAt: number; operationId?: string };
 const HEADERS = { 'Cache-Control': 'private, no-store' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TASK = /^[A-Za-z0-9_-]{1,180}$/;
@@ -68,7 +69,7 @@ export function verifyJobReceipt(value: unknown, ownerId: string, env: Env, now 
   if (parts.length !== 2 || !parts.every(part => /^[A-Za-z0-9_-]+$/.test(part))) fail('invalid_receipt', 400, '작업 확인 정보가 유효하지 않습니다.');
   let row: Receipt;
   try { row = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); } catch { fail('invalid_receipt', 400, '작업 확인 정보가 유효하지 않습니다.'); }
-  if (!row || row.v !== 1 || !['opensand', 'beat', 'kie', 'sume'].includes(row.providerId) || !TASK.test(row.taskId) || typeof row.modelId !== 'string' || !Number.isSafeInteger(row.issuedAt)) fail('invalid_receipt', 400, '작업 확인 정보가 유효하지 않습니다.');
+  if (!row || row.v !== 1 || !['opensand', 'beat', 'kie', 'sume'].includes(row.providerId) || !TASK.test(row.taskId) || typeof row.modelId !== 'string' || !Number.isSafeInteger(row.issuedAt) || (row.operationId !== undefined && (typeof row.operationId !== 'string' || !UUID.test(row.operationId)))) fail('invalid_receipt', 400, '작업 확인 정보가 유효하지 않습니다.');
   const expected = createHmac('sha256', secret(env, row.providerId)).update(parts[0]).digest();
   const received = Buffer.from(parts[1], 'base64url');
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) fail('invalid_receipt', 403, '작업 확인 정보가 변경되었습니다.');
@@ -119,22 +120,43 @@ export function parseGeneration(value: Record<string, unknown> | null, provider:
   return { ...value, prompt: value.prompt.trim() } as GenerationRequest;
 }
 
+/** Stable intent identity: client object-key ordering cannot create another billable request. */
+export function generationFingerprint(input: GenerationRequest, provider: string): string {
+  return createHash('sha256').update(JSON.stringify({
+    provider, modelId: input.modelId, prompt: input.prompt, aspectRatio: input.aspectRatio,
+    resolution: input.resolution, durationSeconds: input.durationSeconds, generateAudio: input.generateAudio,
+    references: input.references.map(ref => ({ kind: ref.kind, assetKey: ref.assetKey ?? null, jobReceipt: ref.jobReceipt ?? null, outputIndex: ref.outputIndex ?? null, durationSeconds: ref.durationSeconds ?? null })),
+  })).digest('hex');
+}
+
 export function createCanvasHandlers(deps: CanvasDependencies) {
   const now = deps.now ?? Date.now;
   async function owner(): Promise<Owner> {
-    const user = await deps.owner(); if (user) return user;
-    if (!(await deps.currentUser())) fail('unauthorized', 401, '로그인이 필요합니다.');
-    return fail('forbidden', 403, '운영자만 생성 API를 사용할 수 있습니다.');
+    const user = await deps.currentUser();
+    if (!user) fail('unauthorized', 401, '로그인이 필요합니다.');
+    return user;
+  }
+  function billing(): CanvasBilling {
+    if (!deps.billing) throw new CreditError('credits_unavailable', 503, '크레딧 보호 기능을 확인하지 못했습니다.');
+    return deps.billing;
   }
   async function mutation(request: Request, user: Owner, action: string, limit: number) {
     if (!sameSiteMutation(request, deps.env.NEXT_PUBLIC_SITE_URL)) fail('forbidden', 403, '허용되지 않은 요청입니다.');
     return deps.guard(request, action, limit, user.id);
   }
   async function result(row: Receipt): Promise<ProviderResult> {
+    if (row.operationId) {
+      const operation = await billing().find(row.ownerId, row.operationId);
+      if (!operation || operation.user_id !== row.ownerId || operation.task_id !== row.taskId || operation.provider !== row.providerId || operation.model !== row.modelId) throw new CreditError('operation_unverified', 503, '생성 작업의 크레딧 기록을 확인하지 못했습니다.');
+    }
     const key = providerKey(deps.env, row.providerId);
     if (!key) fail('config_missing', 503, '선택한 생성 API 연결이 필요합니다.');
     const value = row.providerId === 'sume' ? await pollSume(row.taskId, key, row.modelId, deps.fetcher) : row.providerId === 'opensand' ? await pollOpenSand(row.taskId, key, deps.fetcher) : row.providerId === 'beat' ? await pollBeat(row.taskId, key, deps.fetcher) : await pollKie(row.taskId, key, deps.fetcher);
     if (value.outputs.some(output => !isPublicHttps(output.url) || output.url.includes(key))) fail('invalid_response', 502, '공급자의 파일 주소를 확인하지 못했습니다.');
+    if (row.operationId && value.state !== 'unknown') {
+      const actual = value.actualCost?.currency === 'USD' ? Math.round(value.actualCost.amount * 1_000_000) : undefined;
+      await billing().settle(row.ownerId, row.operationId, value.state, Number.isSafeInteger(actual) && actual! >= 0 && actual! <= 1_000_000_000 ? actual : undefined);
+    }
     return value;
   }
   async function resolveReference(ref: CanvasInputReference, user: Owner) {
@@ -157,14 +179,14 @@ export function createCanvasHandlers(deps: CanvasDependencies) {
     return async (request: Request) => {
       try { return await fn(request); }
       catch (error) {
-        if (error instanceof CanvasProviderError) return json({ error: error.message, code: error.code }, error.status);
+        if (error instanceof CanvasProviderError || error instanceof CreditError) return json({ error: error.message, code: error.code }, error.status);
         return json({ error: '캔버스 요청을 처리하지 못했습니다. 잠시 후 다시 확인해주세요.', code: 'unavailable' }, 503);
       }
     };
   }
   return {
     models: handler(async () => {
-      const user = await deps.owner(); const enabled = deps.env.CANVAS_GENERATION_ENABLED === 'true';
+      const user = await deps.currentUser(); const enabled = deps.env.CANVAS_GENERATION_ENABLED === 'true' && deps.env.CANVAS_CREDIT_PRICING_ENABLED === 'true' && Boolean(deps.billing);
       const models = MODELS.map(base => {
         const model = configuredModel(base.id, videoProvider(deps.env), imageProvider(deps.env))!;
         const verified = model.providerId !== 'opensand' || OPENSAND_ROUTE_VERIFIED;
@@ -185,14 +207,44 @@ export function createCanvasHandlers(deps: CanvasDependencies) {
       if (!key) fail('config_missing', 503, '선택한 생성 API 연결이 필요합니다.');
       if (deps.env.CANVAS_GENERATION_ENABLED !== 'true') fail('generation_disabled', 503, '유료 생성 기능이 아직 활성화되지 않았습니다.');
       if (model.providerId === 'opensand' && !OPENSAND_ROUTE_VERIFIED) fail('provider_contract_pending', 503, OPENSAND_CONFIGURATION_NOTE);
+      if (deps.env.CANVAS_CREDIT_PRICING_ENABLED !== 'true') throw new CreditError('pricing_not_ready', 503, '생성별 크레딧 요율을 준비하고 있습니다.');
+      const accounting = billing();
+      const quote = accounting.quote(input, model.providerId);
       const signingKey = secret(deps.env, model.providerId);
-      const references = [];
-      for (const ref of input.references) references.push(await resolveReference(ref, user));
-      const providerInput: ProviderInput = { ...input, references, operationId: createHmac('sha256', signingKey).update(`operation:${user.id}:${input.operationId}`).digest('hex') };
-      const job = model.providerId === 'sume' ? await submitSume(providerInput, key, deps.fetcher) : model.providerId === 'opensand' ? await submitOpenSand(providerInput, key, deps.fetcher) : model.providerId === 'beat' ? await submitBeat(providerInput, key, deps.fetcher) : await submitKie(providerInput, key, deps.fetcher);
-      if (!TASK.test(job.taskId)) fail('invalid_response', 502, '생성 작업 번호를 확인하지 못했습니다.');
-      const receipt = signJobReceipt({ v: 1, ownerId: user.id, providerId: model.providerId as Receipt['providerId'], modelId: model.id, taskId: job.taskId, issuedAt: now() }, deps.env);
-      return json({ receipt, state: 'queued', pollAfterSeconds: job.pollAfterSeconds }, 202);
+      const fingerprint = generationFingerprint(input, model.providerId);
+      const reservation = await accounting.reserve(user.id, input, model.providerId, fingerprint, quote);
+      if (!reservation.created) {
+        const previous = reservation.operation;
+        if (previous.fingerprint !== fingerprint) throw new CreditError('idempotency_conflict', 409, '같은 요청 번호로 다른 내용을 생성할 수 없습니다.');
+        if (previous.receipt) return json({ receipt: previous.receipt, state: previous.state, pollAfterSeconds: 8, replayed: true, reservedCredits: previous.credits }, 202);
+        throw new CreditError('operation_pending', 409, '이 요청은 접수 여부를 확인 중입니다. 새로 제출하지 말고 크레딧 작업 내역을 확인해주세요.');
+      }
+      let attempted = false;
+      const fetcher: typeof fetch = (url, init) => {
+        if (init?.method?.toUpperCase() === 'POST') attempted = true;
+        return (deps.fetcher ?? fetch)(url, init);
+      };
+      try {
+        const references = [];
+        for (const ref of input.references) references.push(await resolveReference(ref, user));
+        const providerInput: ProviderInput = { ...input, references, operationId: createHmac('sha256', signingKey).update(`operation:${user.id}:${input.operationId}`).digest('hex') };
+        const job = model.providerId === 'sume' ? await submitSume(providerInput, key, fetcher) : model.providerId === 'opensand' ? await submitOpenSand(providerInput, key, fetcher) : model.providerId === 'beat' ? await submitBeat(providerInput, key, fetcher) : await submitKie(providerInput, key, fetcher);
+        if (!TASK.test(job.taskId)) fail('invalid_response', 502, '생성 작업 번호를 확인하지 못했습니다.');
+        const receipt = signJobReceipt({ v: 1, ownerId: user.id, providerId: model.providerId as Receipt['providerId'], modelId: model.id, taskId: job.taskId, issuedAt: now(), operationId: input.operationId }, deps.env);
+        await accounting.attach(user.id, input.operationId, job.taskId, receipt);
+        return json({ receipt, state: 'queued', pollAfterSeconds: job.pollAfterSeconds, reservedCredits: quote.credits }, 202);
+      } catch (error) {
+        // A transport error or an ambiguous provider response may already be billable.
+        const rejected = error instanceof CanvasProviderError && error.code === 'provider_rejected' && error.status >= 400 && error.status < 500 && ![408, 409, 425].includes(error.status);
+        if (!attempted || rejected) await accounting.settle(user.id, input.operationId, 'failed');
+        else {
+          await accounting.markUnknown(user.id, input.operationId, error instanceof CanvasProviderError || error instanceof CreditError ? error.code : 'unavailable');
+          // Keep the client in its uncertain state as well; a 409/425 response
+          // must not cause it to delete references still used by an accepted job.
+          if (error instanceof CanvasProviderError && error.status < 500 && error.status !== 408) throw new CanvasProviderError('submission_unconfirmed', 502, '생성 접수 여부를 확인하지 못했습니다. 참조 파일을 유지하고 크레딧 작업 내역을 확인해주세요.');
+        }
+        throw error;
+      }
     }),
     status: handler(async request => {
       const user = await owner(); const row = verifyJobReceipt(new URL(request.url).searchParams.get('receipt'), user.id, deps.env, now());
@@ -201,6 +253,13 @@ export function createCanvasHandlers(deps: CanvasDependencies) {
     }),
     createAsset: handler(async request => {
       const user = await owner(); const blocked = await mutation(request, user, 'canvas-upload-ticket', 30); if (blocked) return blocked;
+      if (deps.env.CANVAS_GENERATION_ENABLED !== 'true') fail('generation_disabled', 503, '유료 생성 기능이 아직 활성화되지 않았습니다.');
+      if (deps.env.CANVAS_CREDIT_PRICING_ENABLED !== 'true') throw new CreditError('pricing_not_ready', 503, '생성별 크레딧 요율을 준비하고 있습니다.');
+      billing();
+      if (!deps.wallet) throw new CreditError('credits_unavailable', 503, '크레딧 잔액을 확인하지 못했습니다.');
+      const balance = await deps.wallet(user.id);
+      if (!Number.isSafeInteger(balance.availableCredits) || balance.availableCredits < 0) throw new CreditError('credits_unavailable', 503, '크레딧 잔액을 확인하지 못했습니다.');
+      if (balance.availableCredits === 0) throw new CreditError('insufficient_credits', 402, '참조 파일을 준비하려면 사용 가능한 크레딧이 필요합니다.');
       const body = await readJsonObject(request, 2000);
       if (!body || Object.keys(body).some(key => !['type', 'size'].includes(key))) fail('invalid_input', 400, '업로드할 파일 정보를 확인해주세요.');
       const info = uploadInfo(body.type, body.size); const assetKey = `canvas/${user.id}/${randomUUID()}.${info.ext}`;

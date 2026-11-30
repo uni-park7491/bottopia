@@ -1,0 +1,38 @@
+.bottopia-canvas .bc-agent { position:absolute; z-index:42; inset:12px 12px 12px auto; display:flex; flex-direction:column; width:min(360px,calc(100% - 24px)); min-height:0; overflow:hidden; border:1px solid var(--bc-line); border-radius:14px; color:var(--bc-text); background:#242424; box-shadow:0 10px 35px #0004; }
+.bottopia-canvas .bc-agent-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px; border-bottom:1px solid var(--bc-line); }
+.bottopia-canvas .bc-agent-header>div { display:grid; gap:3px; }
+.bottopia-canvas .bc-agent-header strong { font-size:14px; }
+.bottopia-canvas .bc-agent-header span,.bottopia-canvas .bc-agent-context { color:#bebebe; font-size:11px; }
+.bottopia-canvas .bc-agent-header>button { width:32px; height:32px; padding:0; font-size:23px; }
+.bottopia-canvas .bc-agent-context { padding:10px 16px; border-bottom:1px solid #363636; }
+.bottopia-canvas .bc-agent-modes { display:flex; gap:4px; padding:8px 10px; border-bottom:1px solid #363636; }
+.bottopia-canvas .bc-agent-modes button { min-height:32px; white-space:normal; font-size:11px; }
+.bottopia-canvas .bc-agent-transcript { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:16px; }
+.bottopia-canvas .bc-agent-welcome { padding:10px 0 22px; }
+.bottopia-canvas .bc-agent-welcome strong { font-size:15px; }
+.bottopia-canvas .bc-agent-welcome p { margin:10px 0 0; color:#c4c4c4; font-size:12px; line-height:1.65; }
+.bottopia-canvas .bc-agent-message { margin:0 0 18px; }
+.bottopia-canvas .bc-agent-message>span { display:block; color:#b9b9b9; font-size:10px; }
+.bottopia-canvas .bc-agent-message>p { margin:5px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.65; }
+.bottopia-canvas .bc-agent-message.is-user { padding:10px 12px; border-radius:10px; background:#353535; }
+.bottopia-canvas .bc-agent-proposal { display:grid; gap:8px; margin-top:12px; padding:12px; border:1px solid #4b4b4b; border-radius:10px; }
+.bottopia-canvas .bc-agent-proposal>span { color:#d0d0d0; font-size:11px; }
+.bottopia-canvas .bc-agent-proposal>button { min-height:36px; border:1px solid #666; background:#3a3a3a; }
+.bottopia-canvas .bc-agent-proposal small,.bottopia-canvas .bc-agent-form small { color:#bdbdbd; font-size:10px; line-height:1.5; white-space:normal; }
+.bottopia-canvas .bc-agent-thinking { color:#c4c4c4; font-size:12px; }
+.bottopia-canvas .bc-agent-error { margin:0; padding:10px 16px; color:#ffc4ad; font-size:11px; line-height:1.5; }
+.bottopia-canvas .bc-agent-notice { margin:0; padding:8px 16px; color:#cfdfb4; font-size:11px; line-height:1.5; }
+.bottopia-canvas .bc-agent-handoff { max-height:40%; overflow:auto; padding:12px 16px; border-top:1px solid #414141; }
+.bottopia-canvas .bc-agent-handoff p { margin:0 0 10px; color:#c9c9c9; font-size:11px; line-height:1.6; }
+.bottopia-canvas .bc-agent-handoff>div { display:flex; flex-wrap:wrap; gap:7px; }
+.bottopia-canvas .bc-agent-handoff button { min-height:34px; border:1px solid #555; font-size:11px; }
+.bottopia-canvas .bc-agent-handoff details { margin-top:10px; }
+.bottopia-canvas .bc-agent-handoff summary { color:#d0d0d0; font-size:11px; cursor:pointer; }
+.creative-tools.is-canvas-tool .bottopia-canvas .bc-agent-handoff textarea { width:100%; padding:9px; margin:8px 0; color:#f7f7f7; background:#292929; border:1px solid #575757; border-radius:7px; font-size:11px; line-height:1.5; }
+.bottopia-canvas .bc-agent-connection { margin:0; padding:12px 16px; color:#ddd; background:#303030; border-top:1px solid #414141; font-size:11px; line-height:1.55; }
+.bottopia-canvas .bc-agent-form { padding:12px; border-top:1px solid var(--bc-line); }
+.creative-tools.is-canvas-tool .bottopia-canvas .bc-agent-form textarea { display:block; width:100%; min-width:0; min-height:76px; max-height:200px; padding:10px 11px; border:1px solid #575757; border-radius:9px; resize:vertical; color:#f7f7f7; background:#292929; font-family:inherit; font-size:12px; font-weight:400; line-height:1.5; }
+.bottopia-canvas .bc-agent-form textarea::placeholder { color:#b8b8b8; opacity:1; }
+.bottopia-canvas .bc-agent-form>div { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:9px; }
+.bottopia-canvas .bc-agent-form button { flex-shrink:0; min-height:36px; padding:7px 12px; border:1px solid #696969; background:#404040; }
+@media(max-width:600px) { .bottopia-canvas .bc-agent { inset:8px; width:auto; border-radius:12px; } }

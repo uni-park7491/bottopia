@@ -6,6 +6,7 @@ import AvatarUploader from '../components/AvatarUploader';
 import CreatorAvatar from '../components/CreatorAvatar';
 import CreatorBadge from '../components/CreatorBadge';
 import type { PublicProfile } from '../../lib/profiles';
+import '../credits/credits.css';
 
 export default function ProfileEditor({ email, siteHost }: { email: string; siteHost: string }) {
   const [profile, setProfile] = useState<PublicProfile | null>(null);
@@ -52,7 +53,7 @@ export default function ProfileEditor({ email, siteHost }: { email: string; site
 
   return <main className="profile-editor-shell">
 
-    <section className="profile-editor-intro"><p className="eyebrow">CREATOR IDENTITY / PUBLIC PROFILE</p><h1>나의 크리에이터 프로필</h1><p>표시 이름, 소개, 제작 도구와 외부 채널을 연결하세요. 로그인 이메일은 비공개이며, 별도로 입력한 연락 이메일만 선택해서 공개할 수 있습니다.</p></section>
+    <section className="profile-editor-intro"><p className="eyebrow">CREATOR IDENTITY / PUBLIC PROFILE</p><h1>나의 크리에이터 프로필</h1><p>표시 이름, 소개, 제작 도구와 외부 채널을 연결하세요. 로그인 이메일은 비공개이며, 별도로 입력한 연락 이메일만 선택해서 공개할 수 있습니다.<Link className="credits-profile-link" href="/credits">내 크레딧 확인 ↗</Link></p></section>
     {status === 'loading' ? <div className="creator-loading" role="status">LOADING CREATOR PROFILE…</div> : !profile ? <div className="creator-loading" role="alert">{message || '프로필을 불러오지 못했습니다.'}</div> : <section className="profile-editor-grid">
       <aside className="creator-profile-card profile-live-preview">
         <CreatorAvatar handle={profile.handle} name={profile.displayName} own version={avatarVersion} />

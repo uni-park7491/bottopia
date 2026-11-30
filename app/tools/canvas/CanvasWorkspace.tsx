@@ -1,4 +1,6 @@
 'use client';
+// Document navigation exits the isolated workspace and runs the unsaved-work guard.
+/* eslint-disable @next/next/no-html-link-for-pages */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
@@ -12,6 +14,9 @@ import { downloadFile } from '../download';
 import CanvasMinimap from './CanvasMinimap';
 import CanvasIcon from './CanvasIcon';
 import { recoverRequestJob } from './canvas-job-recovery';
+import { quoteCredits } from '../../../lib/credits/pricing';
+import { applyCanvasAgentPlan, type CanvasAgentPlan } from '../../../lib/canvas/agent-plan';
+import CanvasAgentPanel from './CanvasAgentPanel';
 import './canvas.css';
 
 const TOOLS: Array<{ kind: CanvasKind; label: string; icon: string }> = [
@@ -23,6 +28,8 @@ const NODE_PORT_Y = NODE_HEIGHT / 2;
 type NodeMenu = { x: number; y: number; world: { x: number; y: number }; sourceId?: string; fit?: boolean };
 type Panel = 'history' | 'tools' | 'shortcuts' | 'guide' | 'view' | null;
 type SaveState = 'loading' | 'dirty' | 'saving' | 'saved' | 'error' | 'conflict';
+type CreditBalance = { available: number; reserved: number; activeCount: number; pricingConfigured: boolean };
+type PreparedTargets = { projectId: string; updatedAt: string; nodeIds: string[] };
 type ProjectSummary = { id: string; title: string; updatedAt: string };
 type Drag = {
   kind: 'pan' | 'nodes' | 'connection'; pointerId: number; startX: number; startY: number;
@@ -69,6 +76,10 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  const [agentOpen, setAgentOpen] = useState(false);
+  const [creditBalance, setCreditBalance] = useState<CreditBalance | null>(null);
+  const [creditError, setCreditError] = useState(false);
+  const [preparedTargets, setPreparedTargets] = useState<PreparedTargets | null>(null);
   const [nodeMenu, setNodeMenu] = useState<NodeMenu | null>(null);
   const [showMinimap, setShowMinimap] = useState(false);
   const [showEdges, setShowEdges] = useState(true);
@@ -93,7 +104,28 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
   const storageConflicts = useRef(new Set<string>());
   const retiredProjects = useRef(new Set<string>());
   const firstSelectedId = selected[0];
-  const composerVisible = !!firstSelectedId && !connectionPoint;
+  const composerVisible = !!firstSelectedId && !connectionPoint && !agentOpen;
+
+  const refreshCredits = useCallback(async () => {
+    try {
+      const response = await fetch('/api/credits', { credentials: 'same-origin', cache: 'no-store' });
+      const value = await response.json();
+      if (!response.ok || value.userId !== memberId || !Number.isSafeInteger(value.availableCredits) || value.availableCredits < 0 || !Number.isSafeInteger(value.reservedCredits) || value.reservedCredits < 0 || typeof value.pricingConfigured !== 'boolean' || !Array.isArray(value.activeOperations)) throw new Error();
+      if (ownerRef.current === memberId) {
+        setCreditBalance({ available: value.availableCredits, reserved: value.reservedCredits, activeCount: value.activeOperations.length, pricingConfigured: value.pricingConfigured });
+        setCreditError(false);
+      }
+    } catch { if (ownerRef.current === memberId) setCreditError(true); }
+  }, [memberId]);
+
+  useEffect(() => {
+    if (owner !== memberId) return;
+    void refreshCredits();
+    const refresh = () => { if (document.visibilityState === 'visible') void refreshCredits(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+  }, [owner, memberId, refreshCredits]);
 
   useEffect(() => {
     const element = stage.current;
@@ -160,6 +192,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     storageRevisions.current.set(cacheKey, revision); storageConflicts.current.delete(cacheKey);
     if (revision !== null) persistedAssets.current.set(cacheKey, new Map(media.map(asset => [asset.id, asset])));
     setProject(next); setAssets(media); setOwner(memberId); setSelected([]); setSelectedEdge(null); setConnecting(null); setNodeMenu(null); setPanel(null);
+    setPreparedTargets(null); setAgentOpen(false);
     undoStack.current = []; setSaveState(revision !== null ? 'saved' : 'dirty');
   }, [memberId]);
 
@@ -226,6 +259,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
             job: { ...item.job!, state: result.state, message: result.message, pollAfterSeconds: result.pollAfterSeconds },
           } : item) }), false);
           if (result.state === 'succeeded' || result.state === 'failed') {
+            void refreshCredits();
             undoStack.current = [];
             try { await persist(projectRef.current!, assetsRef.current); }
             catch { continue; } // Keep confirmed terminal state, outputs and receipt in memory.
@@ -244,7 +278,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     }
     timer = window.setTimeout(tick, 1500);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [owner, memberId, commit, persist, putAssets]);
+  }, [owner, memberId, commit, persist, putAssets, refreshCredits]);
 
   const assetMap = useMemo(() => new Map(assets.map(asset => [asset.id, asset])), [assets]);
   const selectedNode = project?.nodes.find(node => node.id === selected[0]);
@@ -261,6 +295,10 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     try { estimate = estimateGenerationCost({ modelId: selectedNode.modelId, providerId: selectedModel?.providerId, resolution: selectedNode.resolution, durationSeconds: selectedNode.durationSeconds, references }); }
     catch (error) { estimateError = errorMessage(error); }
   }
+  const estimatedCredits = estimate?.amount != null && selectedNode && selectedModel && creditBalance?.pricingConfigured ? (() => {
+    try { return quoteCredits({ operationId: selectedNode.id, modelId: selectedNode.modelId, prompt: inputs.prompt, aspectRatio: selectedNode.aspectRatio, resolution: selectedNode.resolution, durationSeconds: selectedNode.durationSeconds, generateAudio: selectedNode.generateAudio, references: references.map(ref => ({ kind: ref.kind, durationSeconds: ref.durationSeconds })) }, selectedModel.providerId, true).credits; }
+    catch { return null; }
+  })() : null;
 
   function updateNode(nodeId: string, values: Partial<CanvasNode>) {
     commit(value => ({ ...value, nodes: value.nodes.map(node => node.id === nodeId ? { ...node, ...values } : node) }));
@@ -586,13 +624,60 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     } catch (error) { setMessage(errorMessage(error)); }
     finally { busyRef.current = null; setBusy(null); }
   }
-  async function run() {
+  function applyAgentPlan(plan: CanvasAgentPlan, prepareGeneration: boolean) {
+    const current = projectRef.current;
+    if (!current || ownerRef.current !== memberId || busyRef.current) throw new Error('현재 작업이 끝난 뒤 계획을 적용해주세요.');
+    if (storageConflicts.current.has(`${memberId}/${current.id}`)) throw new CanvasSaveConflictError();
+    const applied = applyCanvasAgentPlan(current, plan, models);
+    if (prepareGeneration && (applied.generationNodeIds.length < 1 || applied.generationNodeIds.length > 4)) throw new Error('생성 준비는 한 번에 1~4개 노드까지 가능합니다.');
+    if (prepareGeneration && applied.generationNodeIds.some(id => { const node = applied.project.nodes.find(item => item.id === id); return !node || !models.find(model => model.id === node.modelId)?.canGenerate; })) throw new Error('연결된 모델과 생성 권한을 확인해주세요. 노드 적용만 먼저 할 수 있습니다.');
+    // The complete validated graph becomes one undoable edit. No provider call here.
+    commit(() => applied.project);
+    setSelected(applied.addedNodeIds.length ? applied.addedNodeIds : applied.generationNodeIds);
+    const committed = projectRef.current!;
+    setPreparedTargets(prepareGeneration ? { projectId: committed.id, updatedAt: committed.updatedAt, nodeIds: applied.generationNodeIds } : null);
+    setAgentOpen(false);
+    setMessage(prepareGeneration ? `${applied.generationNodeIds.length}개 노드를 준비했습니다. 크레딧과 입력을 확인한 뒤 생성해주세요.` : '계획을 캔버스에 적용했습니다. 생성 비용은 발생하지 않았습니다.');
+  }
+
+  async function generatePreparedTargets() {
+    const preparation = preparedTargets;
+    const current = projectRef.current;
+    if (!preparation || !current || busyRef.current) return;
+    try {
+      if (preparation.projectId !== current.id || preparation.updatedAt !== current.updatedAt) throw new Error('캔버스가 바뀌었습니다. 현재 노드에서 입력을 확인하고 생성해주세요.');
+      if (!creditBalance || creditError || !creditBalance.pricingConfigured) throw new Error('크레딧 잔액과 요율을 먼저 확인해주세요.');
+      const targets = preparation.nodeIds.map(id => current.nodes.find(node => node.id === id));
+      if (targets.length < 1 || targets.length > 4 || targets.some(node => !node || activeJob(node))) throw new Error('생성할 노드를 다시 확인해주세요.');
+      if (Math.max(creditBalance.activeCount, current.nodes.filter(activeJob).length) + targets.length > 4) throw new Error('생성 작업은 최대 4개까지 진행할 수 있습니다.');
+      let credits = 0;
+      for (const node of targets as CanvasNode[]) {
+        const model = models.find(item => item.id === node.modelId);
+        if (!model?.canGenerate) throw new Error('생성 API와 모델 권한을 확인해주세요.');
+        const input = collectInputs(current, node.id);
+        if (!input.prompt.trim()) throw new Error('생성할 내용을 먼저 입력해주세요.');
+        const media = input.assetIds.map(id => { const asset = assetsRef.current.find(item => item.id === id); if (!asset) throw new Error('참조 미디어를 다시 추가해주세요.'); return asset; });
+        if (current.edges.filter(edge => edge.target === node.id).some(edge => { const source = current.nodes.find(item => item.id === edge.source); return source && !['text', 'script'].includes(source.kind) && !source.assetIds.length; })) throw new Error('연결된 참조를 먼저 완성해주세요. 아직 생성되지 않은 노드는 참조로 사용할 수 없습니다.');
+        credits += quoteCredits({ operationId: node.id, modelId: node.modelId, prompt: input.prompt, aspectRatio: node.aspectRatio, resolution: node.resolution, durationSeconds: node.durationSeconds, generateAudio: node.generateAudio, references: media.map(asset => ({ kind: asset.kind, durationSeconds: asset.durationSeconds })) }, model.providerId, true).credits;
+      }
+      if (credits > creditBalance.available) throw new Error('사용 가능한 크레딧이 부족합니다.');
+      if (!window.confirm(`${targets.length}개 생성에 ${credits.toLocaleString()}크레딧을 예약합니다. 생성할까요?`)) return;
+      setPreparedTargets(null);
+      for (const node of targets as CanvasNode[]) {
+        if (projectRef.current?.id !== preparation.projectId) break;
+        setSelected([node.id]);
+        if (!await run(node.id, false)) break;
+      }
+    } catch (error) { setMessage(errorMessage(error)); }
+  }
+
+  async function run(nodeId = selected[0], confirmCredits = true): Promise<boolean> {
     const snapshot = projectRef.current;
-    const node = snapshot?.nodes.find(item => item.id === selected[0]);
-    if (!snapshot || !node || busyRef.current || activeJob(node)) return;
-    if (storageConflicts.current.has(`${memberId}/${snapshot.id}`)) { setSaveState('conflict'); setMessage(new CanvasSaveConflictError().message); return; }
+    const node = snapshot?.nodes.find(item => item.id === nodeId);
+    if (!snapshot || !node || busyRef.current || activeJob(node)) return false;
+    if (storageConflicts.current.has(`${memberId}/${snapshot.id}`)) { setSaveState('conflict'); setMessage(new CanvasSaveConflictError().message); return false; }
     const model = models.find(item => item.id === node.modelId);
-    if (!model?.canGenerate) { setMessage(model?.configurationNote ?? '이 모델의 API 연결과 생성 권한을 확인해주세요.'); return; }
+    if (!model?.canGenerate) { setMessage(model?.configurationNote ?? '이 모델의 API 연결과 생성 권한을 확인해주세요.'); return false; }
     let keys: string[] = [];
     let acceptedReceipt: string | null = null;
     busyRef.current = node.id; setBusy(node.id); setMessage('');
@@ -606,6 +691,11 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       const incomingMedia = snapshot.edges.filter(edge => edge.target === node.id).map(edge => snapshot.nodes.find(item => item.id === edge.source)).filter(item => item && !['text', 'script'].includes(item.kind));
       if (incomingMedia.some(item => !item!.assetIds.length)) throw new Error('연결된 참조 노드에 미디어가 없습니다. 먼저 업로드하거나 생성해주세요.');
       estimateGenerationCost({ modelId: node.modelId, providerId: model.providerId, resolution: node.resolution, durationSeconds: node.durationSeconds, references: refs });
+      if (!creditBalance || creditError || !creditBalance.pricingConfigured) throw new Error('크레딧 잔액과 요율을 먼저 확인해주세요.');
+      if (Math.max(creditBalance.activeCount, snapshot.nodes.filter(activeJob).length) >= 4) throw new Error('생성 작업은 최대 4개까지 진행할 수 있습니다.');
+      const cost = quoteCredits({ operationId: node.id, modelId: node.modelId, prompt: input.prompt, aspectRatio: node.aspectRatio, resolution: node.resolution, durationSeconds: node.durationSeconds, generateAudio: node.generateAudio, references: refs.map(asset => ({ kind: asset.kind, durationSeconds: asset.durationSeconds })) }, model.providerId, true);
+      if (creditBalance.available < cost.credits) throw new Error('사용 가능한 크레딧이 부족합니다.');
+      if (confirmCredits && !window.confirm(`1개 생성에 ${cost.credits.toLocaleString()}크레딧을 예약합니다. 생성할까요?`)) return false;
       await persist(snapshot, assetsRef.current);
       if (storageConflicts.current.has(`${memberId}/${snapshot.id}`)) throw new CanvasSaveConflictError();
       const uploaded = await uploadReferences(refs); keys = uploaded.assetKeys;
@@ -616,6 +706,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       undoStack.current = [];
       commit(value => ({ ...value, nodes: value.nodes.map(item => item.id === node.id ? { ...item, job } : item) }), false);
       await persist(projectRef.current!, assetsRef.current);
+      return true;
     } catch (error) {
       const uncertain = error instanceof CanvasClientError && error.uncertain;
       const retained = error instanceof CanvasClientError && error.assetKeys.length ? error.assetKeys : keys;
@@ -628,7 +719,8 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
         commit(value => ({ ...value, nodes: value.nodes.map(item => item.id === node.id ? { ...item, job: { ...recovery.job, assetKeys: remainingKeys } } : item) }), false);
       }
       setMessage(errorMessage(error));
-    } finally { busyRef.current = null; setBusy(null); }
+      return false;
+    } finally { busyRef.current = null; setBusy(null); void refreshCredits(); }
   }
 
   if (!project || owner !== memberId) return <section className="bottopia-canvas bc-loading" aria-busy="true"><p>캔버스를 불러오는 중…</p></section>;
@@ -653,6 +745,8 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       <span className={`bc-save-state ${saveState}`} role="status" title="이 브라우저에 저장됩니다. 다른 기기로 옮길 때는 작업 파일을 내려받으세요.">{saveLabel}</span>
       <div className="bc-project-actions"><label><span className="bc-sr-only">저장한 작업 선택</span><select value={projects.some(row => row.id === project.id) ? project.id : ''} disabled={!!busy} onChange={event => void switchProject(event.target.value)}>{!projects.some(row => row.id === project.id) && <option value="">현재 작업</option>}{projects.map(row => <option key={row.id} value={row.id}>{row.title || '이름 없는 작업'}</option>)}</select></label>
         <details className="bc-project-menu"><summary aria-label="작업 메뉴"><CanvasIcon name="more" /></summary><div><button onClick={() => void newProject()} disabled={!!busy}>새 캔버스</button><button onClick={() => void persist(project, assets).catch(() => {})} disabled={!!busy}>지금 저장</button><button onClick={() => void exportFile()} disabled={!!busy}>작업 파일 내려받기</button><button onClick={() => importInput.current?.click()} disabled={!!busy}>작업 파일 가져오기</button><button className="bc-danger" onClick={() => void removeProject()} disabled={!!busy || project.nodes.some(activeJob)}>이 기기의 작업 삭제</button></div></details>
+        <a className="bc-credit-balance" href="/credits" aria-label={creditBalance && !creditError ? `사용 가능 ${creditBalance.available}크레딧, 보류 ${creditBalance.reserved}크레딧. 내 크레딧 보기` : '내 크레딧 확인'} title={`생성 대기열은 최대 4개입니다.${creditBalance ? ` 보류 중 ${creditBalance.reserved.toLocaleString()}크레딧` : ''}`}>{creditError ? '크레딧 확인' : creditBalance ? `${creditBalance.available.toLocaleString()} 크레딧` : '크레딧…'}</a>
+        <button className="bc-agent-toggle" type="button" aria-label="캔버스 에이전트" aria-expanded={agentOpen} aria-controls="bc-canvas-agent" onClick={() => { setAgentOpen(value => !value); setNodeMenu(null); setPanel(null); }}><span aria-hidden="true">✦</span> 에이전트</button>
       </div>
     </header>
     <input ref={mediaInput} className="bc-file-input" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/ogg,audio/webm" multiple onChange={event => { void addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
@@ -703,12 +797,13 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
             <label className="bc-inline-field"><span className="bc-sr-only">비율</span><select aria-label="비율" value={selectedNode.aspectRatio} disabled={!!busy || activeJob(selectedNode)} onChange={event => updateNode(selectedNode.id, { aspectRatio: event.target.value })}>{selectedModel?.aspectRatios.map(ratio => <option key={ratio} value={ratio}>{ratio === 'auto' ? '자동' : ratio === 'adaptive' ? '적응형' : ratio}</option>)}</select></label>
             <label className="bc-inline-field"><span className="bc-sr-only">해상도</span><select aria-label="해상도" value={selectedNode.resolution} disabled={!!busy || activeJob(selectedNode)} onChange={event => updateNode(selectedNode.id, { resolution: event.target.value })}>{selectedModel?.resolutions.map(resolution => <option key={resolution}>{resolution}</option>)}</select></label>
             {selectedNode.kind === 'video' && <><label className="bc-inline-field bc-duration-field" title="영상 길이"><input aria-label="길이 (초)" type="number" min={selectedModel?.minDuration ?? 4} max={selectedModel?.maxDuration ?? 30} step="1" disabled={!!busy || activeJob(selectedNode)} value={selectedNode.durationSeconds} onChange={event => { const value = Number(event.target.value); if (Number.isFinite(value) && value >= 1 && value <= 120) updateNode(selectedNode.id, { durationSeconds: value }); }} /><span>초</span></label><label className="bc-audio-check" title="영상 오디오 생성"><input type="checkbox" aria-label="영상에 오디오 생성" checked={selectedNode.generateAudio} disabled={!!busy || activeJob(selectedNode)} onChange={event => updateNode(selectedNode.id, { generateAudio: event.target.checked })} /><CanvasIcon name="audio" width="14" height="14" /></label></>}
-            <details className="bc-price-info"><summary title="예상 요금과 근거">{estimate?.amount != null ? `$${estimate.amount.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}` : '견적 —'}</summary><div><strong>1개 생성 예상 비용</strong><p>{estimate?.note ?? selectedModel?.priceNote}</p><p>{estimate?.approximate ? '잠정 예상입니다. ' : ''}실제 청구는 달라질 수 있습니다.</p>{selectedModel && <a href={selectedModel.pricingSource} target="_blank" rel="noreferrer">{selectedModel.providerLabel} 가격표 ↗</a>}<small>{selectedModel?.checkedAt} 확인</small></div></details>
-            <button className="bc-run" aria-label="1개 생성하기" title="버튼을 누를 때만 유료 생성 요청을 보냅니다" disabled={saveState === 'conflict' || !!busy || activeJob(selectedNode) || !selectedModel?.canGenerate || !!estimateError || !inputs.prompt.trim()} onClick={() => void run()}>{busy === selectedNode.id || activeJob(selectedNode) ? <span className="bc-working-dot" /> : <CanvasIcon name="arrow" width="21" height="21" />}</button>
+            <details className="bc-price-info"><summary title="예상 소모 크레딧과 근거">{estimatedCredits !== null ? `${estimatedCredits} C` : '요율 준비'}</summary><div><strong>{estimatedCredits !== null ? `1개 생성 · ${estimatedCredits}크레딧` : '크레딧 요율을 준비하고 있어요'}</strong>{estimate?.amount != null && <p>공급자 표시 원가 참고: ${estimate.amount.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}</p>}<p>{estimate?.note ?? selectedModel?.priceNote}</p><p>{estimate?.approximate ? '잠정 예상입니다. ' : ''}실제 청구는 달라질 수 있습니다.</p>{selectedModel && <a href={selectedModel.pricingSource} target="_blank" rel="noreferrer">{selectedModel.providerLabel} 가격표 ↗</a>}<small>{selectedModel?.checkedAt} 확인</small></div></details>
+            <button className="bc-run" aria-label="1개 생성하기" title="크레딧을 확인하고 생성합니다" disabled={saveState === 'conflict' || !!busy || activeJob(selectedNode) || !selectedModel?.canGenerate || !!estimateError || estimatedCredits === null || !creditBalance || creditError || creditBalance.available < estimatedCredits || !inputs.prompt.trim()} onClick={() => void run()}>{busy === selectedNode.id || activeJob(selectedNode) ? <span className="bc-working-dot" /> : <CanvasIcon name="arrow" width="21" height="21" />}</button>
           </> : <><span className="bc-local-note">{selectedNode.kind === 'audio' ? '내 오디오 파일' : '직접 작성 · 생성 비용 없음'}</span>{selectedNode.kind === 'script' && <button className="bc-small-action" onClick={() => splitScript(selectedNode)}>장면 나누기</button>}{selectedNode.kind === 'audio' && <button className="bc-small-action" onClick={() => openUpload(selectedNode.id)}><CanvasIcon name="upload" width="13" height="13" />미디어 추가</button>}</>}
           <details className="bc-node-options"><summary aria-label="노드 상세 설정"><CanvasIcon name="more" width="17" height="17" /></summary><div><label className="bc-field">이름<input value={selectedNode.title} maxLength={160} onChange={event => updateNode(selectedNode.id, { title: event.target.value })} /></label>{selectedNode.kind !== 'text' && selectedNode.kind !== 'script' && <button onClick={() => openUpload(selectedNode.id)}>미디어 추가</button>}{selectedNode.assetIds.length > 0 && <><label className="bc-field">미디어 · 결과<select value={selectedAsset?.id ?? ''} onChange={event => updateNode(selectedNode.id, { selectedAssetId: event.target.value })}>{selectedNode.assetIds.map((id, index) => <option key={id} value={id}>{index + 1}. {assetMap.get(id)?.name ?? '파일을 찾을 수 없음'}</option>)}</select></label>{selectedAsset && <button onClick={() => void downloadAsset(selectedAsset)}><CanvasIcon name="download" width="14" height="14" />원본 내려받기</button>}{selectedAsset?.remoteUrl && !selectedAsset.blob && <small>결과 주소가 만료되기 전에 원본을 보관하세요.</small>}</>}{selectedNode.job?.assetKeys?.length && !activeJob(selectedNode) ? <button disabled={!!busy} onClick={() => void cleanupReferences(selectedNode)}>임시 참조 파일 정리</button> : null}<small>이 작업은 내 기기에 저장됩니다.<br />포트폴리오에 자동 게시되지 않습니다.</small></div></details>
         </div>
         {(estimateError || ((selectedNode.kind === 'image' || selectedNode.kind === 'video') && !selectedModel?.canGenerate)) && <p className="bc-model-note">{estimateError || selectedModel?.configurationNote || (selectedModel?.connected ? '모델은 연결됐고, 현재 계정의 유료 생성은 꺼져 있습니다.' : '이 모델의 생성 API 연결이 필요합니다.')}</p>}
+        {selectedModel?.canGenerate && (creditError || estimatedCredits === null || (creditBalance && estimatedCredits > creditBalance.available)) && <p className="bc-model-note">{creditError ? '크레딧 잔액을 다시 확인해주세요.' : estimatedCredits === null ? '이 설정의 크레딧 요율을 확인한 뒤 생성할 수 있습니다.' : '사용 가능한 크레딧이 부족합니다.'} <a href="/credits">내 크레딧 보기</a></p>}
         {selectedNode.job && <div className={`bc-job ${selectedNode.job.state}`} role="status"><strong>{JOB_LABELS[selectedNode.job.state]}</strong>{selectedNode.job.message && <span>{selectedNode.job.message}</span>}{selectedNode.job.state === 'unknown' && !selectedNode.job.receipt && <button onClick={() => unlockUnknown(selectedNode)}>기록 확인 후 잠금 해제</button>}</div>}
       </div>}
 
@@ -723,6 +818,8 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       <nav className="bc-tool-dock bc-floating-ui" aria-label="캔버스 도구 모음"><button className="bc-add-button" title="노드 추가" aria-label="노드 추가" aria-expanded={!!nodeMenu} onClick={() => nodeMenu ? setNodeMenu(null) : openNodeMenu()}><CanvasIcon name="add" width="21" height="21" /></button><span className="bc-dock-separator" /><button title="선택 도구" aria-label="선택 도구" aria-pressed={!hand} onClick={() => setHand(false)}><CanvasIcon name="select" /></button><button title="손 도구 · Space" aria-label="손 도구" aria-pressed={hand} onClick={() => setHand(value => !value)}><CanvasIcon name="hand" /></button><span className="bc-dock-separator" /><button title="미디어 기록" aria-label="미디어 기록" aria-expanded={panel === 'history'} onClick={() => togglePanel('history')}><CanvasIcon name="history" /></button><button title="도구" aria-label="캔버스 도구" aria-expanded={panel === 'tools'} onClick={() => togglePanel('tools')}><CanvasIcon name="tools" /></button><button title="단축키" aria-label="단축키" aria-expanded={panel === 'shortcuts'} onClick={() => togglePanel('shortcuts')}><CanvasIcon name="keyboard" /></button><button title="가이드" aria-label="캔버스 가이드" aria-expanded={panel === 'guide'} onClick={() => togglePanel('guide')}><CanvasIcon name="guide" /></button></nav>
       {connecting && !nodeMenu && <div className="bc-connection-hint">왼쪽 ＋에 연결하거나 빈 곳에 놓아주세요 <kbd>Esc</kbd></div>}
       {(message || saveState === 'conflict') && <div className="bc-message bc-floating-ui" role="status" style={saveState === 'conflict' ? { flexDirection: 'column' } : undefined}><span>{saveState === 'conflict' ? new CanvasSaveConflictError().message + (project.nodes.some(activeJob) ? ' 진행 중인 생성은 결과를 확인한 뒤 최신본을 불러올 수 있습니다.' : '') : message}</span>{saveState === 'conflict' ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}><button style={{ width: 'auto', minHeight: 28 }} onClick={() => void exportFile()}>현재 작업 내려받기</button><button style={{ width: 'auto', minHeight: 28 }} disabled={!!busy || project.nodes.some(activeJob)} onClick={() => void loadLatestProject()}>최신 저장본 불러오기</button></div> : <button aria-label="알림 닫기" onClick={() => setMessage('')}><CanvasIcon name="close" width="14" height="14" /></button>}</div>}
+      {preparedTargets && !agentOpen && <div className="bc-generation-review bc-floating-ui" role="region" aria-label="에이전트 생성 준비"><span>{preparedTargets.nodeIds.length}개 노드 · 최대 4개 대기열</span><button type="button" disabled={!!busy || !models.some(model => model.canGenerate) || project.updatedAt !== preparedTargets.updatedAt} onClick={() => void generatePreparedTargets()}>크레딧 확인 후 생성</button><button type="button" aria-label="생성 준비 취소" onClick={() => setPreparedTargets(null)}>×</button></div>}
+      <CanvasAgentPanel key={project.id} open={agentOpen} project={project} selectedIds={selected} models={models} onClose={() => setAgentOpen(false)} onApply={applyAgentPlan} />
     </div>
   </section>;
 }
