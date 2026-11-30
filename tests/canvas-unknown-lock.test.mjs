@@ -18,7 +18,7 @@ function visit(item) {
 visit(source); assert.ok(runNode);
 const compiled = ts.transpileModule(`(${runNode.getText(source)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
-function fixture({ failIntentSave = false } = {}) {
+function fixture({ failIntentSave = false, certainRejection = false } = {}) {
   const project = createProject();
   const node = { ...createNode('image', 0, 0), modelId: 'seedream-5-5', resolution: '2K', text: 'a reviewed image idea' };
   project.nodes = [node];
@@ -42,7 +42,7 @@ function fixture({ failIntentSave = false } = {}) {
       const saved = state.persisted.at(-1).nodes[0].job;
       assert.equal(saved.operationId, input.operationId);
       assert.equal(saved.state, 'unknown'); assert.equal(saved.receipt, '');
-      throw new CanvasClientError('connection lost', true);
+      throw new CanvasClientError(certainRejection ? 'request definitely rejected' : 'connection lost', !certainRejection);
     },
     deleteReferences: async () => { state.cleanups++; }, refreshCredits: async () => {},
     commit(edit) { deps.projectRef.current = commitCanvasEdit(deps.projectRef.current, edit(deps.projectRef.current)); },
@@ -73,4 +73,19 @@ test('failed durable intent save prevents submission and allows cleanup of unsub
   assert.equal(state.cleanups, 1);
   assert.equal(deps.projectRef.current.nodes[0].job.state, 'failed');
   assert.deepEqual(deps.projectRef.current.nodes[0].job.assetKeys, []);
+});
+
+test('certain rejection saves the failed checkpoint before returning, so reload does not restore an unknown lock', async () => {
+  const { deps, state, run, node } = fixture({ certainRejection: true });
+  assert.equal(await run(node.id), false);
+  const failed = state.persisted.at(-1);
+  assert.equal(failed.nodes[0].job.state, 'failed');
+  assert.deepEqual(failed.nodes[0].job.assetKeys, []);
+  assert.equal(state.cleanups, 1);
+  const originalId = failed.nodes[0].job.operationId;
+  deps.projectRef.current = structuredClone(failed);
+  assert.equal(await run(node.id), false);
+  assert.equal(state.submissions, 2);
+  assert.equal(state.persisted.at(-1).nodes[0].job.state, 'failed');
+  assert.notEqual(state.persisted.at(-1).nodes[0].job.operationId, originalId);
 });

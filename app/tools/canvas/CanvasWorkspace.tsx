@@ -721,6 +721,12 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
         let remainingKeys = retained;
         if (!uncertain && retained.length) { try { await deleteReferences(retained); remainingKeys = []; } catch { /* Preserve keys for explicit cleanup. */ } }
         commit(value => ({ ...value, nodes: value.nodes.map(item => item.id === node.id ? { ...item, job: { ...recovery.job, assetKeys: remainingKeys } } : item) }), false);
+        // A certain rejection must replace the pre-submit unknown checkpoint too.
+        try { await persist(projectRef.current!, assetsRef.current); }
+        catch (saveError) {
+          setMessage(`${errorMessage(error)} 기기 저장도 완료하지 못했습니다. ${errorMessage(saveError)}`);
+          return false;
+        }
       }
       setMessage(errorMessage(error));
       return false;
