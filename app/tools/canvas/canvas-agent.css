@@ -1,4 +1,4 @@
-.bottopia-canvas .bc-agent { position:absolute; z-index:42; inset:12px 12px 12px auto; display:flex; flex-direction:column; width:min(360px,calc(100% - 24px)); min-height:0; overflow:hidden; border:1px solid var(--bc-line); border-radius:14px; color:var(--bc-text); background:#242424; box-shadow:0 10px 35px #0004; }
+.bottopia-canvas .bc-agent { position:absolute; z-index:65; inset:12px 12px 12px auto; display:flex; flex-direction:column; width:min(360px,calc(100% - 24px)); min-height:0; overflow:hidden; border:1px solid var(--bc-line); border-radius:14px; color:var(--bc-text); background:#242424; box-shadow:0 10px 35px #0004; }
 .bottopia-canvas .bc-agent-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px; border-bottom:1px solid var(--bc-line); }
 .bottopia-canvas .bc-agent-header>div { display:grid; gap:3px; }
 .bottopia-canvas .bc-agent-header strong { font-size:14px; }

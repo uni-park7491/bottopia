@@ -16,6 +16,7 @@ import CanvasIcon from './CanvasIcon';
 import { recoverRequestJob } from './canvas-job-recovery';
 import { quoteCredits } from '../../../lib/credits/pricing';
 import { applyCanvasAgentPlan, type CanvasAgentPlan } from '../../../lib/canvas/agent-plan';
+import { commitCanvasEdit } from '../../../lib/canvas/edit';
 import CanvasAgentPanel from './CanvasAgentPanel';
 import './canvas.css';
 
@@ -146,7 +147,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
   const commit = useCallback((edit: (current: CanvasProject) => CanvasProject, remember = true) => {
     const current = projectRef.current;
     if (!current || ownerRef.current !== memberId || busyRef.current === 'project' || busyRef.current === 'import') return;
-    const next = { ...edit(current), updatedAt: new Date().toISOString() };
+    const next = commitCanvasEdit(current, edit(current));
     if (remember) { undoStack.current.push(current); if (undoStack.current.length > 30) undoStack.current.shift(); }
     projectRef.current = next; setProject(next); setSaveState(storageConflicts.current.has(`${memberId}/${next.id}`) ? 'conflict' : 'dirty');
   }, [memberId]);
@@ -609,11 +610,6 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     });
     setMessage(`${scenes.length}개 장면으로 나눴습니다. 각 이미지 노드에서 설정을 확인하고 생성하세요.`);
   }
-  function unlockUnknown(node: CanvasNode) {
-    if (!window.confirm('제공자의 생성 기록을 확인했나요? 미접수 또는 생성 종료를 확인한 경우에만 잠금을 해제하세요. 다음 생성 요청에는 별도 요금이 발생할 수 있습니다.')) return;
-    updateNode(node.id, { job: { ...node.job!, state: 'failed', message: '사용자가 제공자 기록 확인 후 잠금을 해제했습니다. 새 요청은 생성 버튼으로만 보낼 수 있습니다.' } });
-    undoStack.current = [];
-  }
   async function cleanupReferences(node: CanvasNode) {
     if (busyRef.current || activeJob(node) || !node.job?.assetKeys?.length) return;
     busyRef.current = 'cleanup'; setBusy('cleanup');
@@ -680,6 +676,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     if (!model?.canGenerate) { setMessage(model?.configurationNote ?? '이 모델의 API 연결과 생성 권한을 확인해주세요.'); return false; }
     let keys: string[] = [];
     let acceptedReceipt: string | null = null;
+    let operationId: string | undefined;
     busyRef.current = node.id; setBusy(node.id); setMessage('');
     try {
       const input = collectInputs(snapshot, node.id);
@@ -700,9 +697,16 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       if (storageConflicts.current.has(`${memberId}/${snapshot.id}`)) throw new CanvasSaveConflictError();
       const uploaded = await uploadReferences(refs); keys = uploaded.assetKeys;
       if (storageConflicts.current.has(`${memberId}/${snapshot.id}`)) throw new CanvasSaveConflictError();
-      const result = await submitGeneration({ operationId: crypto.randomUUID(), modelId: node.modelId, prompt: input.prompt, aspectRatio: node.aspectRatio, resolution: node.resolution, durationSeconds: node.durationSeconds, generateAudio: node.generateAudio, references: uploaded.references });
+      operationId = crypto.randomUUID();
+      const startedAt = new Date().toISOString();
+      // A reload/closed tab must retain the lock even if the HTTP reply is lost.
+      const pendingJob: CanvasJob = { receipt: '', operationId, state: 'unknown', startedAt, assetKeys: keys, message: '접수 여부를 확인 중입니다. 확인 전에는 다시 제출하지 않습니다.' };
+      undoStack.current = [];
+      commit(value => ({ ...value, nodes: value.nodes.map(item => item.id === node.id ? { ...item, job: pendingJob } : item) }), false);
+      await persist(projectRef.current!, assetsRef.current);
+      const result = await submitGeneration({ operationId, modelId: node.modelId, prompt: input.prompt, aspectRatio: node.aspectRatio, resolution: node.resolution, durationSeconds: node.durationSeconds, generateAudio: node.generateAudio, references: uploaded.references });
       acceptedReceipt = result.receipt;
-      const job: CanvasJob = { receipt: result.receipt, receipts: [result.receipt], expectedCount: 1, assetKeys: keys, state: result.state, startedAt: new Date().toISOString(), pollAfterSeconds: result.pollAfterSeconds };
+      const job: CanvasJob = { receipt: result.receipt, operationId, receipts: [result.receipt], expectedCount: 1, assetKeys: keys, state: result.state, startedAt, pollAfterSeconds: result.pollAfterSeconds };
       undoStack.current = [];
       commit(value => ({ ...value, nodes: value.nodes.map(item => item.id === node.id ? { ...item, job } : item) }), false);
       await persist(projectRef.current!, assetsRef.current);
@@ -712,7 +716,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       const retained = error instanceof CanvasClientError && error.assetKeys.length ? error.assetKeys : keys;
       // An existing receipt must survive a subsequent local-save failure.
       const latest = projectRef.current?.nodes.find(item => item.id === node.id);
-      const recovery = recoverRequestJob(latest?.job, acceptedReceipt, { receipt: '', state: uncertain ? 'unknown' : 'failed', startedAt: new Date().toISOString(), message: uncertain ? `접수 결과 확인 필요. 자동 재시도하지 않습니다. ${errorMessage(error)}` : errorMessage(error), assetKeys: retained });
+      const recovery = recoverRequestJob(latest?.job, acceptedReceipt, { receipt: '', ...(operationId ? { operationId } : {}), state: uncertain ? 'unknown' : 'failed', startedAt: new Date().toISOString(), message: uncertain ? `접수 결과 확인 필요. 자동 재시도하지 않습니다. ${errorMessage(error)}` : errorMessage(error), assetKeys: retained });
       if (!recovery.retained) {
         let remainingKeys = retained;
         if (!uncertain && retained.length) { try { await deleteReferences(retained); remainingKeys = []; } catch { /* Preserve keys for explicit cleanup. */ } }
@@ -804,7 +808,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
         </div>
         {(estimateError || ((selectedNode.kind === 'image' || selectedNode.kind === 'video') && !selectedModel?.canGenerate)) && <p className="bc-model-note">{estimateError || selectedModel?.configurationNote || (selectedModel?.connected ? '모델은 연결됐고, 현재 계정의 유료 생성은 꺼져 있습니다.' : '이 모델의 생성 API 연결이 필요합니다.')}</p>}
         {selectedModel?.canGenerate && (creditError || estimatedCredits === null || (creditBalance && estimatedCredits > creditBalance.available)) && <p className="bc-model-note">{creditError ? '크레딧 잔액을 다시 확인해주세요.' : estimatedCredits === null ? '이 설정의 크레딧 요율을 확인한 뒤 생성할 수 있습니다.' : '사용 가능한 크레딧이 부족합니다.'} <a href="/credits">내 크레딧 보기</a></p>}
-        {selectedNode.job && <div className={`bc-job ${selectedNode.job.state}`} role="status"><strong>{JOB_LABELS[selectedNode.job.state]}</strong>{selectedNode.job.message && <span>{selectedNode.job.message}</span>}{selectedNode.job.state === 'unknown' && !selectedNode.job.receipt && <button onClick={() => unlockUnknown(selectedNode)}>기록 확인 후 잠금 해제</button>}</div>}
+        {selectedNode.job && <div className={`bc-job ${selectedNode.job.state}`} role="status"><strong>{JOB_LABELS[selectedNode.job.state]}</strong>{selectedNode.job.message && <span>{selectedNode.job.message}</span>}{selectedNode.job.state === 'unknown' && !selectedNode.job.receipt && <span>접수 확인 전에는 다시 생성할 수 없어요. <a href="/credits">크레딧 작업 내역</a>을 확인하고 운영자에게 작업 번호를 전달해주세요.</span>}</div>}
       </div>}
 
       {nodeMenu && <div className="bc-add-menu bc-floating-ui" role="menu" aria-label={menuSource ? '연결할 노드 추가' : '노드 추가'} style={{ left: Math.max(8, Math.min(stageSize.width - 238, nodeMenu.x)), top: Math.max(8, Math.min(stageSize.height - 326, nodeMenu.y)) }}><div className="bc-popup-heading"><span>{menuSource ? '이어서 만들기' : '노드 추가'}</span><button aria-label="노드 추가 메뉴 닫기" onClick={() => { setNodeMenu(null); setConnecting(null); }}><CanvasIcon name="close" width="13" height="13" /></button></div>{TOOLS.filter(tool => !menuSource || canConnect(menuSource.kind, tool.kind)).map(tool => <button key={tool.kind} role="menuitem" onClick={() => createFromMenu(tool.kind)}><CanvasIcon name={tool.kind} /><span>{tool.label}</span><CanvasIcon name="add" width="13" height="13" /></button>)}{!menuSource && <><hr /><button role="menuitem" disabled={!!busy} onClick={() => { setNodeMenu(null); openUpload(); }}><CanvasIcon name="upload" /><span>미디어 업로드</span></button></>}<small>{menuSource ? '새 노드가 자동으로 연결됩니다' : '빈 공간을 두 번 눌러도 추가할 수 있어요'}</small></div>}
