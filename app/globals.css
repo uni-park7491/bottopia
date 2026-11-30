@@ -499,7 +499,7 @@ body { background: #f6f7f8; }
 .community-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .community-heading > div > p { max-width: 420px; color: var(--site-muted); font-size: 12px; line-height: 1.5; }
 .community-heading > button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
-.community-heading > button.liked { background: var(--orange); color: white; }
+.community-heading > button.liked { background: var(--orange); color: var(--paper); }
 .community-heading > button:disabled { cursor: not-allowed; opacity: .45; }
 .community-heading > button b { font: 800 10px monospace; }
 .community-signin { display: grid; gap: 14px; justify-items: start; margin-top: 22px; padding: 18px; background: var(--site-soft); }
@@ -513,11 +513,11 @@ body { background: #f6f7f8; }
 .comment-avatar { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border: 1px solid var(--ink); border-radius: 50%; background: var(--acid); font: 900 12px monospace; }
 .community-comments header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .community-comments header b { font-size: 12px; }
-.community-comments time { color: #85827b; font: 700 8px monospace; }
+.community-comments time { color: var(--site-muted); font: 700 8px monospace; }
 .community-comments article p { margin-top: 7px; font-size: 12px; line-height: 1.55; white-space: pre-wrap; }
-.community-comments article button { margin-top: 7px; padding: 0; border: 0; background: transparent; color: #8b2b12; font: 800 8px monospace; cursor: pointer; }
+.community-comments article button { margin-top: 7px; padding: 0; border: 0; background: transparent; color: var(--site-accent); font: 800 8px monospace; cursor: pointer; }
 .community-empty { padding: 20px 0; color: var(--site-muted); font-size: 11px; }
-.community-error { margin-top: 12px !important; color: #a62b10; font: 750 10px/1.4 monospace; }
+.community-error { margin-top: 12px !important; color: var(--site-accent); font: 750 10px/1.4 monospace; }
 
 /* BOTTOPIA chroma system — cosmic depth with optimistic, living signals. */
 body { background: var(--paper); }
