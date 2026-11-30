@@ -471,6 +471,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       const remaining = (await listProjects(memberId)).filter(row => row.id !== project.id);
       const first = remaining[0];
       const [next, media] = first ? await Promise.all([loadProjectSnapshot(memberId, first.id), loadAssets(memberId, first.id)]) : [null, [] as CanvasAsset[]];
+      if (first && !next) throw new Error('다음 캔버스의 저장본을 확인하지 못했습니다. 잠시 후 다시 시도해주세요.');
       await deleteProject(memberId, project.id, storageRevisions.current.get(cacheKey) ?? null);
       retiredProjects.current.add(cacheKey);
       setProjects(remaining);
