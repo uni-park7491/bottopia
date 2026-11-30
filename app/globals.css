@@ -397,7 +397,7 @@ body { background: #f6f7f8; }
 .feed-upload { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 44px; padding: 12px 18px; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: white; font-size: 12px; font-weight: 700; }
 .feed-upload:hover { background: #30353d; }
 .community-browse { padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 13px; line-height: 1.7; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.community-write { min-height: 44px; padding: 12px 18px; border: 1px solid var(--ink); border-radius: 8px; background: var(--ink); color: white; font: 700 12px Arial,sans-serif; cursor: pointer; }
+.community-write { min-height: 44px; padding: 12px 18px; border: 1px solid var(--ink); border-radius: 8px; background: var(--ink); color: var(--paper); font: 700 12px Arial,sans-serif; cursor: pointer; }
 .community-participation { margin-top: 22px; }
 .login-skip { display: block; padding: 16px 0 0; color: #4f5a70; font-size: 12px; line-height: 1.6; text-decoration: underline; text-underline-offset: 4px; }
 .worlds-hub { background: #f6f7f8; scroll-margin-top: 64px; }
@@ -493,19 +493,19 @@ body { background: #f6f7f8; }
 .community-panel.is-preview { padding: 22px; border: 1px dashed var(--site-line); background: var(--site-soft); color: var(--site-text); }
 .community-panel h3 { margin: 8px 0 7px; font-size: 24px; letter-spacing: -.04em; }
 .community-panel p { margin: 0; }
-.community-panel > div > span, .community-heading > div > span { color: #777; font: 800 8px monospace; letter-spacing: .1em; }
+.community-panel > div > span, .community-heading > div > span { color: var(--site-muted); font: 800 8px monospace; letter-spacing: .1em; }
 .community-panel.is-preview p { color: var(--site-muted); font-size: 12px; line-height: 1.5; }
 .community-panel.is-preview > div > span { color: var(--site-muted); }
 .community-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
-.community-heading > div > p { max-width: 420px; color: #666; font-size: 12px; line-height: 1.5; }
+.community-heading > div > p { max-width: 420px; color: var(--site-muted); font-size: 12px; line-height: 1.5; }
 .community-heading > button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
-.community-heading > button.liked { background: var(--orange); color: white; }
+.community-heading > button.liked { background: var(--orange); color: var(--paper); }
 .community-heading > button:disabled { cursor: not-allowed; opacity: .45; }
 .community-heading > button b { font: 800 10px monospace; }
-.community-signin { display: grid; gap: 14px; justify-items: start; margin-top: 22px; padding: 18px; background: #e9e7e0; }
+.community-signin { display: grid; gap: 14px; justify-items: start; margin-top: 22px; padding: 18px; background: var(--site-soft); }
 .community-signin > p { font-size: 12px; font-weight: 700; line-height: 1.45; }
 .community-form { display: grid; margin-top: 22px; }
-.community-form textarea { width: 100%; resize: vertical; padding: 14px; border: 1px solid var(--ink); border-bottom: 0; border-radius: 0; background: white; color: var(--ink); font: 650 13px/1.5 Arial,sans-serif; outline: none; }
+.community-form textarea { width: 100%; resize: vertical; padding: 14px; border: 1px solid var(--ink); border-bottom: 0; border-radius: 0; background: var(--site-panel); color: var(--ink); font: 650 13px/1.5 Arial,sans-serif; outline: none; }
 .community-form textarea:focus { box-shadow: inset 0 0 0 2px var(--acid); }
 .community-form > button { padding: 13px; border: 1px solid var(--ink); background: var(--ink); color: var(--acid); font: 900 10px monospace; cursor: pointer; }
 .community-comments { margin-top: 22px; border-top: 1px solid #cbc8c0; }
@@ -513,11 +513,11 @@ body { background: #f6f7f8; }
 .comment-avatar { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border: 1px solid var(--ink); border-radius: 50%; background: var(--acid); font: 900 12px monospace; }
 .community-comments header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .community-comments header b { font-size: 12px; }
-.community-comments time { color: #85827b; font: 700 8px monospace; }
+.community-comments time { color: var(--site-muted); font: 700 8px monospace; }
 .community-comments article p { margin-top: 7px; font-size: 12px; line-height: 1.55; white-space: pre-wrap; }
-.community-comments article button { margin-top: 7px; padding: 0; border: 0; background: transparent; color: #8b2b12; font: 800 8px monospace; cursor: pointer; }
-.community-empty { padding: 20px 0; color: #777; font-size: 11px; }
-.community-error { margin-top: 12px !important; color: #a62b10; font: 750 10px/1.4 monospace; }
+.community-comments article button { margin-top: 7px; padding: 0; border: 0; background: transparent; color: var(--site-accent); font: 800 8px monospace; cursor: pointer; }
+.community-empty { padding: 20px 0; color: var(--site-muted); font-size: 11px; }
+.community-error { margin-top: 12px !important; color: var(--site-accent); font: 750 10px/1.4 monospace; }
 
 /* BOTTOPIA chroma system — cosmic depth with optimistic, living signals. */
 body { background: var(--paper); }
