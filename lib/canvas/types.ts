@@ -3,7 +3,7 @@ export type MediaKind = 'image' | 'video' | 'audio';
 export type CanvasModelId = 'seedream-5-pro' | 'seedream-5-5' | 'nano-banana-2-1' | 'seedance-2-5';
 export type JobState = 'queued' | 'running' | 'succeeded' | 'failed' | 'unknown';
 export type CanvasJob = {
-  receipt: string; receipts?: string[]; expectedCount?: number; submissionError?: string; assetKeys?: string[];
+  receipt: string; operationId?: string; receipts?: string[]; expectedCount?: number; submissionError?: string; assetKeys?: string[];
   state: JobState; startedAt: string; message?: string; pollAfterSeconds?: number;
 };
 export type CanvasNode = {

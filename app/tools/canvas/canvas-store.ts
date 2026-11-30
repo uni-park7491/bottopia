@@ -70,6 +70,10 @@ function localProject(project: CanvasProject): CanvasProject {
     const states = ['queued', 'running', 'succeeded', 'failed', 'unknown'];
     if (typeof raw.receipt !== 'string' || raw.receipt.length > 16_384 || !states.includes(raw.state) || typeof raw.startedAt !== 'string' || raw.startedAt.length > 40 || !Number.isFinite(Date.parse(raw.startedAt))) throw new Error('실행 기록이 올바르지 않습니다.');
     const job: CanvasJob = { receipt: raw.receipt, state: raw.state, startedAt: raw.startedAt };
+    if (raw.operationId !== undefined) {
+      if (typeof raw.operationId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(raw.operationId)) throw new Error('작업 번호를 확인해주세요.');
+      job.operationId = raw.operationId;
+    }
     if (raw.receipts !== undefined) {
       if (!Array.isArray(raw.receipts) || raw.receipts.length > 4 || raw.receipts.some(value => typeof value !== 'string' || value.length > 16_384)) throw new Error('실행 기록을 확인해주세요.');
       job.receipts = [...raw.receipts];

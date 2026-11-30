@@ -126,7 +126,7 @@ test('committed project and Blob data reload independently of mutated caller obj
   const project = createProject('저장된 버전');
   const node = createNode('image', 25, 30);
   node.assetIds = ['local-image']; node.selectedAssetId = 'local-image';
-  node.job = { receipt: 'local-polling-receipt', receipts: ['local-polling-receipt'], expectedCount: 1, assetKeys: ['canvas/member/reference'], submissionError: 'partial status', state: 'running', startedAt: new Date().toISOString() };
+  node.job = { receipt: 'local-polling-receipt', operationId: '00000000-0000-4000-8000-000000000001', receipts: ['local-polling-receipt'], expectedCount: 1, assetKeys: ['canvas/member/reference'], submissionError: 'partial status', state: 'running', startedAt: new Date().toISOString() };
   project.nodes.push(node);
   const asset = media('local-image', 'actual-file-bytes');
   await saveProject('blob-owner', project, [asset]);
@@ -134,6 +134,7 @@ test('committed project and Blob data reload independently of mutated caller obj
   const restored = await loadProject('blob-owner', project.id);
   assert.equal(restored.title, '저장된 버전'); assert.equal(restored.nodes[0].text, '');
   assert.equal(restored.nodes[0].job.receipt, 'local-polling-receipt');
+  assert.equal(restored.nodes[0].job.operationId, '00000000-0000-4000-8000-000000000001');
   assert.deepEqual(restored.nodes[0].job.receipts, ['local-polling-receipt']);
   assert.deepEqual(restored.nodes[0].job.assetKeys, ['canvas/member/reference']);
   assert.equal(restored.nodes[0].job.expectedCount, 1);
