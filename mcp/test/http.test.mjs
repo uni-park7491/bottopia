@@ -92,6 +92,8 @@ test('real SDK HTTP client initializes, sees three read-only tools and cannot in
   const noCloudKey = await client.callTool({ name: 'bottopia_connection_status', arguments: { checkRemote: true } });
   assert.equal(noCloudKey.isError, true);
   assert.equal(noCloudKey.structuredContent.error.code, 'credential_unavailable');
+  assert.match(noCloudKey.structuredContent.error.message, /server SUME_API_KEY/);
+  assert.doesNotMatch(noCloudKey.structuredContent.error.message, /local|private|file/i);
 });
 
 test('explicit free check receives a forced-off environment and allowed Origin is exact', async t => {
