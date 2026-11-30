@@ -1,0 +1,8 @@
+[mcp_servers.bottopia-studio]
+command = "/opt/homebrew/bin/node"
+args = ["--experimental-strip-types", "/ABSOLUTE/PATH/TO/bottopia/mcp/src/server.mjs"]
+startup_timeout_sec = 20
+tool_timeout_sec = 60
+
+[mcp_servers.bottopia-studio.env]
+BOTTOPIA_MCP_ALLOW_GENERATION = "false"

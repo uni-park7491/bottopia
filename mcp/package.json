@@ -1,0 +1,16 @@
+{
+  "name": "bottopia-studio-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local stdio MCP for BOTTOPIA Studio; generation disabled by default",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node --experimental-strip-types src/server.mjs",
+    "test": "node --experimental-strip-types --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}
