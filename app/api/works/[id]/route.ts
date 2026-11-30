@@ -15,7 +15,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   if (!isSupabaseConfigured || !process.env.SUPABASE_SERVICE_ROLE_KEY) return NextResponse.json({ error: 'Archive not configured' }, { status: 503 });
   const { id } = await params;
   const admin = createAdminClient();
-  const byId = /^[0-9a-f-]{36}$/i.test(id);
+  const byId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   const { data, error } = await admin.from('works').select('*').eq(byId ? 'id' : 'slug', id).eq('published', true).maybeSingle();
   if (error) return NextResponse.json({ error: 'Could not read work' }, { status: 503 });
   if (!data) return NextResponse.json({ error: 'Work not found' }, { status: 404 });

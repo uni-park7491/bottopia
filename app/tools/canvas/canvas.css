@@ -657,21 +657,28 @@
   max-width:160px
 }
 .bottopia-canvas .bc-duration-field {
+  flex:0 0 auto;
+  min-width:47px;
   height:27px;
   padding:0 5px 0 0;
   background:transparent;
   border-radius:5px;
   font-size:10px
 }
-.bottopia-canvas .bc-duration-field input {
+.creative-tools.is-canvas-tool .bottopia-canvas .bc-duration-field input[type=number] {
+  flex:0 0 33px;
+  min-width:33px;
   width:33px;
+  box-sizing:border-box;
   min-height:0;
   height:27px;
   padding:3px 0 3px 5px;
   border:0;
   background:transparent;
+  color:inherit;
   border-radius:0;
   font-size:10px;
+  line-height:1.2;
   appearance:textfield
 }
 .bc-duration-field input::-webkit-inner-spin-button {

@@ -31,7 +31,7 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: st
   return NextResponse.json({
     configured: true, signedIn: Boolean(user), likes: reactions.count ?? 0, liked: Boolean(likedResult.data),
     comments: (notes.data ?? []).map((comment) => { const row = comment as CommentRow; return { id: row.id, body: row.body, displayName: row.display_name, createdAt: row.created_at, mine: row.user_id === user?.id, canDelete: owner || row.user_id === user?.id }; }),
-  });
+  }, { headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' } });
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import CreatorProfile from './CreatorProfile';
+import { createAdminClient } from '../../../lib/supabase/admin';
+import { isSupabaseConfigured } from '../../../lib/supabase/config';
+import { publicCreatorExists } from '../../../lib/public-page-existence';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +14,10 @@ export const metadata: Metadata = {
 
 export default async function CreatorPage({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  return <CreatorProfile handle={handle} />;
+  const exists = await publicCreatorExists(handle, {
+    configured: isSupabaseConfigured && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY), admin: createAdminClient,
+  });
+  if (exists === false) notFound();
+  return <CreatorProfile handle={handle} key={handle} />;
 }
 
