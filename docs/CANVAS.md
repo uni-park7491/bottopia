@@ -30,17 +30,43 @@ DB 버전2는 기존 객체 저장소·인덱스·프로젝트·Blob을 보존�
 | `KIE_API_KEY` | 이미지 모델 3종의 Kie 서버 키 |
 | `OPENSAND_API_KEY` | 저가 영상 후보 OpenSand 키; 현재 규격 확인 대기로 사용 차단 |
 | `BEATAPI_API_KEY` | 명시적으로 Beat를 선택할 때 사용하는 영상 서버 키 |
-| `CANVAS_VIDEO_PROVIDER` | `opensand` 또는 `beat`; 미설정 기본값은 `opensand` |
+| `SUME_API_KEY` | Sume 일반 모델 API 서버 키; Agents·Formats용 별도 Developer 키와 구분 |
+| `CANVAS_IMAGE_PROVIDER` | `kie` 또는 `sume`; 미설정 기본값은 `kie` |
+| `CANVAS_VIDEO_PROVIDER` | `opensand`, `beat` 또는 `sume`; 미설정 기본값은 `opensand` |
 | `CANVAS_GENERATION_ENABLED` | 정확히 `true`일 때만 소유자 유료 생성 허용; 기본 꺼짐 |
 | `CANVAS_JOB_SECRET` | 선택 사항, 32자 이상의 독립 작업 서명 키 |
 
-[.env.example](../.env.example)의 Canvas 키는 비어 있다. 선택적인 영상 제공자 행은 주석 처리했다. `CANVAS_VIDEO_PROVIDER`를 설정한다면 유효한 값을 명시한다. 빈 문자열은 미설정과 달리 설정 오류로 처리된다. 유료 생성을 켜는 작업은 이 문서 작성·테스트 과정에서 실행하지 않았다.
+[.env.example](../.env.example)의 Canvas 키는 비어 있다. 선택적인 제공자 행은 주석 처리했다. 제공자 변수를 설정한다면 유효한 값을 명시한다. 빈 문자열은 미설정과 달리 설정 오류로 처리된다. 유료 생성을 켜는 작업은 이 문서 작성·테스트 과정에서 실행하지 않았다.
 
 OpenSand는 현재 코드의 기본 영상 제공자 설정이다. 공개 모델 표에 정확한 `doubao-seedance-2-5-260628`과 낮은 종량제 요금이 있지만, 같은 문서의 생성 요청 표는 2.0으로 표시되어 2.5 전용 요청 규격을 확정할 수 없었다. 따라서 **키와 생성 활성화 설정이 있어도 `canGenerate=false`이며, 제출·조회 어댑터는 외부 호출 없이 503을 반환한다.** 화면의 임시 참조 제한도 검증된 2.5 API 기능을 뜻하지 않는다. [OpenSand 문서](https://opensand.ai/manual/video-generation/video-doubao-seedance)
 
 Beat를 사용하려면 서버에서 `CANVAS_VIDEO_PROVIDER=beat`와 해당 키를 명시한다. 정확한 표준 모델 `seedance-2.5`의 문서에 맞춘 어댑터와 가짜 응답 테스트는 준비되어 있다. 실제 계정 접근·생성·품질·최종 청구를 검증한 상태는 아니다. 다른 모델이나 더 비싼 제공자로 자동 전환하지 않는다. [Beat 계약](https://docs.beatapi.io/api-reference/video-api/seedance-2-5)
 
 `GET /api/canvas/models`의 `connected`는 키 설정 유무다. 실제 사용 가능 여부는 소유자, 키, 생성 활성화, 제공자 규격 검증을 모두 반영한 각 모델의 `canGenerate`와 `configurationNote`로 판단한다. 일반 회원과 비로그인 사용자의 유료 생성 요청은 허용되지 않는다.
+
+### Sume 명시적 연결
+
+Sume를 사용하려면 서버에 `SUME_API_KEY`, `CANVAS_IMAGE_PROVIDER=sume`, `CANVAS_VIDEO_PROVIDER=sume`를 설정한다. **`CANVAS_GENERATION_ENABLED`는 별개이며 기본 꺼짐**이다. 키 등록이나 무료 잔액이 있다는 사실만으로 생성 요청을 보내지 않는다. 이미지·영상 제공자는 각각 선택할 수 있고, 키가 없거나 요청이 실패해도 다른 제공자로 자동 전환하지 않는다. 기존 영수증은 발급 당시의 제공자·키로 계속 조회한다.
+
+2026-11-30 [공식 OpenAPI](https://api.sume.com/reference/json)와 [공개 카탈로그](https://api.sume.com/v1/open/catalog)에 맞춘 다음 경로를 구현했다. 내부 모델 ID는 유지하고 외부 요청에서만 정확한 Sume ID로 변환한다.
+
+| Canvas 모델 | Sume 모델 ID | 지원하는 현재 작업 설정 | 공개 기본 요금 |
+| --- | --- | --- | --- |
+| 씨드림 프로 5.0 | `seedream-5-pro` | 1K·2K, 기본 2K | 2K $0.0855/장 |
+| 씨드림 5.5 | `seedream-5.5` | 1K·1.5K·2K, 기본 2K | 2K $0.035/장; 참조 이미지당 가산액 미확정 |
+| 나노바나나 2.1 | `nano-banana-2.1` | 1K·2K·4K | 4K $0.1134/장 |
+| 씨댄스 2.5 | `seedance-2.5` | 720p·1080p, 4–30초 정수, 15·30초 포함 | 입력 영상 없음: 720p $0.2197/출력초 · 1080p $0.5402/출력초 |
+
+위 가격은 실제 생성·청구 영수증이 아니다. 공개 카탈로그의 기본 요금이며 계정 조건, 예약 시 반올림, 참조 요금과 최종 청구는 달라질 수 있다. 씨드림 5.5에 이미지 참조가 있거나 영상에 입력 영상 참조가 있으면 현재 견적은 `null`과 확인 안내를 반환한다. Kie·Beat 요금을 Sume 요청의 견적으로 사용하지 않는다.
+
+- 이미지 참조는 현재 제품 범위에서 최대 10장이다. 영상은 이미지 30장·영상 10개·오디오 10개와 전체 50개까지 허용한다. 영상·오디오는 각각 2–30초, 종류별 합계 30초로 보수적으로 제한한다.
+- Sume 오디오 참조는 MP3·WAV이며, 이미지 또는 영상 참조를 적어도 하나 함께 연결해야 한다. 소유한 저장소 파일의 실제 MIME을 확인하고, 입력 영상은 `reference_video_urls`로 보내며 편집용 `video_url`과 혼용하지 않는다.
+- 서버는 `https://api.sume.com/v1/image-router/generate` 또는 `/v1/video-router/generate`에 `mode: async`, 출력 1개만 요청한다. 검증된 `Idempotency-Key`에는 기존 소유자·operationId HMAC을 사용한다. 네트워크·타임아웃·5xx를 포함해 유료 POST는 자동 재시도하지 않는다.
+- 상태·결과는 검증한 작업 ID로 공식 고정 경로 `/v1/jobs/{id}/status`, `/result`를 구성하고 같은 서버 키로 조회한다. 응답의 임의 `status_url`·`result_url`을 따라가지 않으며 인증 요청의 리다이렉트를 거절한다.
+- `media.sume.com`의 HTTPS 출력만 반환하고 API 키를 CDN에 보내지 않는다. 서명된 비공개 출력 URL은 만료될 수 있어 원본을 별도 보관해야 한다. 작업 API 재조회는 새 서명 URL을 받을 수 있지만 자동 영구 보관을 뜻하지 않는다.
+- 원시 공급자 오류·키·내부 URL은 클라이언트 오류에 포함하지 않는다. 정산액은 `final=true`인 명시적 USD `cost` 또는 `captured_usd_cents`가 있을 때만 반환하고, 크레딧을 임의 USD로 변환하지 않는다.
+
+어댑터·서버 통합·이전 영수증 호환성은 모의 fetch 응답으로 검증했다. 이 구현 과정에서 실제 무료·유료 생성, 결제, 제공자 키 조회를 수행하지 않았다. 실제 출력 품질·속도·음성·최종 청구는 아직 검증하지 않았다.
 
 ## 작업 영수증과 참조 파일
 

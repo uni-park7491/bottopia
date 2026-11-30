@@ -31,7 +31,7 @@ export type GenerationRequest = {
   operationId: string; modelId: CanvasModelId; prompt: string; aspectRatio: string; resolution: string;
   durationSeconds: number; generateAudio: boolean; references: CanvasInputReference[];
 };
-export type ResolvedReference = { kind: MediaKind; url: string; durationSeconds?: number };
+export type ResolvedReference = { kind: MediaKind; url: string; durationSeconds?: number; mime?: string };
 export type ProviderInput = Omit<GenerationRequest, 'references'> & { references: ResolvedReference[] };
 export type ProviderJob = { taskId: string; pollAfterSeconds: number };
 export type ProviderResult = {

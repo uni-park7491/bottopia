@@ -39,6 +39,13 @@ export const MODELS: CanvasModel[] = [
 export function getCanvasModel(id: string, providerId?: string): CanvasModel | undefined {
   const model = MODELS.find(model => model.id === id);
   if (!model || !providerId || model.providerId === providerId) return model;
+  if (providerId === 'sume') {
+    const common = { ...model, providerId: 'sume', providerLabel: 'Sume', checkedAt: '2026-11-30', configurationNote: undefined, pricingSource: 'https://api.sume.com/v1/open/catalog' };
+    if (id === 'seedream-5-pro') return { ...common, aspectRatios: ['1:1', '16:9', '9:16', '4:3', '3:4', '4:5', '5:4', '3:2', '2:3'], priceNote: '현재 공개 표시 요금: 1K $0.0428 · 2K $0.0855/장. 할인·계정 조건과 반올림에 따라 최종 예약·청구 금액은 달라질 수 있음.' };
+    if (id === 'seedream-5-5') return { ...common, aspectRatios: ['auto', '1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '4:5', '5:4', '21:9', '9:21', '2:1', '1:2', '3:1', '1:3'], priceNote: '현재 공개 표시 요금: 1K·1.5K $0.02 · 2K $0.035/장. 이미지 참조마다 추가 요금이 있으며 정확한 가산액은 현재 견적에 포함되지 않음.' };
+    if (id === 'nano-banana-2-1') return { ...common, priceNote: '현재 공개 표시 요금: 1K $0.0336 · 2K $0.0504 · 4K $0.1134/장. 별도 참조료는 표기되지 않음; 최종 청구는 달라질 수 있음.' };
+    return { ...common, aspectRatios: ['auto', 'adaptive', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16'], maxImages: 30, maxVideos: 10, maxAudios: 10, priceNote: '현재 공개 표시 출력 요금: 720p $0.2197/초 · 1080p $0.5402/초. 입력 영상 참조가 있으면 확정 견적을 표시하지 않음. 할인·계정 조건·최종 청구는 별도 확인.' };
+  }
   if (id !== 'seedance-2-5' || providerId !== 'beat') return undefined;
   return {
     ...model, providerId: 'beat', providerLabel: 'Beat Standard', maxImages: 30, maxVideos: 10, maxAudios: 10,
@@ -78,6 +85,25 @@ export function estimateGenerationCost(input: EstimateInput, providerId?: string
     amount: amount === null ? null : Math.round(amount * 1_000_000) / 1_000_000, currency: 'USD', approximate, note,
   });
   const imageCount = counts.image;
+  if (model.providerId === 'sume') {
+    const context = '2026-11-30 Sume 공개 카탈로그 표시 요금입니다. 할인은 변경될 수 있으며 예약·최종 청구, 세금·계정 조건과 반올림은 달라질 수 있습니다.';
+    if (model.kind === 'image') {
+      if (model.id === 'seedream-5-5' && imageCount > 0) return finish(null, true, `${context} 참조 이미지당 추가 요금의 정확한 가산액을 확인해야 합니다.`);
+      const prices: Record<string, Record<string, number>> = { 'seedream-5-pro': { '1K': 0.0428, '2K': 0.0855 }, 'seedream-5-5': { '1K': 0.02, '1.5K': 0.02, '2K': 0.035 }, 'nano-banana-2-1': { '1K': 0.0336, '2K': 0.0504, '4K': 0.1134 } };
+      return finish(prices[model.id][input.resolution], true, `${context}${model.id === 'nano-banana-2-1' ? ' 별도 참조료는 현재 표에 표시되지 않았습니다.' : ''}`);
+    }
+    if (counts.audio && !counts.image && !counts.video) throw new Error('Sume 오디오 참조에는 이미지 또는 영상 참조도 함께 연결해주세요.');
+    if (!Number.isInteger(input.durationSeconds) || input.durationSeconds! < 4 || input.durationSeconds! > 30) throw new Error('영상 길이는 4~30초의 정수로 입력해주세요.');
+    const totals = { video: 0, audio: 0 };
+    for (const ref of references) {
+      if (ref.kind === 'image') continue;
+      if (typeof ref.durationSeconds !== 'number' || !Number.isFinite(ref.durationSeconds) || ref.durationSeconds < 2 || ref.durationSeconds > 30) throw new Error('영상·음성 참조는 각각 2~30초로 준비해주세요.');
+      totals[ref.kind] += ref.durationSeconds;
+    }
+    if (totals.video > 30 || totals.audio > 30) throw new Error('영상·음성 참조는 각각 합계 30초까지 사용할 수 있습니다.');
+    if (counts.video) return finish(null, true, `${context} 입력 영상 참조의 가산 요율을 아직 확정하지 않았습니다.`);
+    return finish((input.resolution === '1080p' ? 0.5402 : 0.2197) * input.durationSeconds!, true, `${context} 입력 영상이 없는 출력 길이 기준이며 청구 상한이 아닙니다.`);
+  }
   const priceContext = `${CHECKED_AT} Kie 표준 크레딧 사용료 기준. 충전 보너스·세금·환전 수수료는 반영하지 않았습니다.`;
   if (model.id === 'seedream-5-pro') {
     const output = input.resolution === '1K' ? 0.035 : 0.07;

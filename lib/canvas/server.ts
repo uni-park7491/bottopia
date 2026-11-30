@@ -5,6 +5,7 @@ import { MODELS, getCanvasModel } from './models.ts';
 import { CanvasProviderError, submitKie, pollKie } from './kie-provider.ts';
 import { submitBeat, pollBeat } from './beat-provider.ts';
 import { submitOpenSand, pollOpenSand, OPENSAND_CONFIGURATION_NOTE, OPENSAND_ROUTE_VERIFIED } from './opensand-provider.ts';
+import { submitSume, pollSume } from './sume-provider.ts';
 import type { CanvasInputReference, GenerationRequest, MediaKind, ProviderInput, ProviderResult } from './types.ts';
 
 type Env = Record<string, string | undefined>;
@@ -20,7 +21,7 @@ export type CanvasDependencies = {
   guard(request: Request, action: string, limit: number, userId?: string): Promise<Response | null>;
   storage(): Storage; fetcher?: typeof fetch; now?: () => number;
 };
-type Receipt = { v: 1; ownerId: string; providerId: 'opensand' | 'beat' | 'kie'; modelId: string; taskId: string; issuedAt: number };
+type Receipt = { v: 1; ownerId: string; providerId: 'opensand' | 'beat' | 'kie' | 'sume'; modelId: string; taskId: string; issuedAt: number };
 const HEADERS = { 'Cache-Control': 'private, no-store' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TASK = /^[A-Za-z0-9_-]{1,180}$/;
@@ -32,15 +33,20 @@ const MIME: Record<string, { kind: MediaKind; ext: string; limit: number }> = {
 };
 function json(value: unknown, status = 200) { return Response.json(value, { status, headers: HEADERS }); }
 function fail(code: string, status: number, message: string): never { throw new CanvasProviderError(code, status, message); }
-function providerKey(env: Env, provider: string) { return provider === 'opensand' ? env.OPENSAND_API_KEY : provider === 'beat' ? env.BEATAPI_API_KEY : provider === 'kie' ? env.KIE_API_KEY : undefined; }
-function videoProvider(env: Env): 'opensand' | 'beat' {
-  const provider = env.CANVAS_VIDEO_PROVIDER ?? 'opensand';
-  if (provider !== 'opensand' && provider !== 'beat') fail('config_missing', 503, '영상 API 제공자 설정을 확인해주세요.');
+function providerKey(env: Env, provider: string) { return provider === 'sume' ? env.SUME_API_KEY : provider === 'opensand' ? env.OPENSAND_API_KEY : provider === 'beat' ? env.BEATAPI_API_KEY : provider === 'kie' ? env.KIE_API_KEY : undefined; }
+function imageProvider(env: Env): 'kie' | 'sume' {
+  const provider = env.CANVAS_IMAGE_PROVIDER ?? 'kie';
+  if (provider !== 'kie' && provider !== 'sume') fail('config_missing', 503, '이미지 API 제공자 설정을 확인해주세요.');
   return provider;
 }
-function configuredModel(id: string, provider: 'opensand' | 'beat') {
+function videoProvider(env: Env): 'opensand' | 'beat' | 'sume' {
+  const provider = env.CANVAS_VIDEO_PROVIDER ?? 'opensand';
+  if (provider !== 'opensand' && provider !== 'beat' && provider !== 'sume') fail('config_missing', 503, '영상 API 제공자 설정을 확인해주세요.');
+  return provider;
+}
+function configuredModel(id: string, provider: 'opensand' | 'beat' | 'sume', image: 'kie' | 'sume' = 'kie') {
   const model = getCanvasModel(id);
-  return model?.kind === 'video' ? getCanvasModel(id, provider) : model;
+  return model ? getCanvasModel(id, model.kind === 'video' ? provider : image) : undefined;
 }
 function secret(env: Env, provider: string): string {
   if (env.CANVAS_JOB_SECRET) {
@@ -62,13 +68,13 @@ export function verifyJobReceipt(value: unknown, ownerId: string, env: Env, now 
   if (parts.length !== 2 || !parts.every(part => /^[A-Za-z0-9_-]+$/.test(part))) fail('invalid_receipt', 400, '작업 확인 정보가 유효하지 않습니다.');
   let row: Receipt;
   try { row = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); } catch { fail('invalid_receipt', 400, '작업 확인 정보가 유효하지 않습니다.'); }
-  if (!row || row.v !== 1 || !['opensand', 'beat', 'kie'].includes(row.providerId) || !TASK.test(row.taskId) || typeof row.modelId !== 'string' || !Number.isSafeInteger(row.issuedAt)) fail('invalid_receipt', 400, '작업 확인 정보가 유효하지 않습니다.');
+  if (!row || row.v !== 1 || !['opensand', 'beat', 'kie', 'sume'].includes(row.providerId) || !TASK.test(row.taskId) || typeof row.modelId !== 'string' || !Number.isSafeInteger(row.issuedAt)) fail('invalid_receipt', 400, '작업 확인 정보가 유효하지 않습니다.');
   const expected = createHmac('sha256', secret(env, row.providerId)).update(parts[0]).digest();
   const received = Buffer.from(parts[1], 'base64url');
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) fail('invalid_receipt', 403, '작업 확인 정보가 변경되었습니다.');
   if (row.ownerId !== ownerId) fail('forbidden', 403, '내가 생성한 작업만 사용할 수 있습니다.');
   if (row.issuedAt > now + 300000 || row.issuedAt < now - 7 * 86400000) fail('receipt_expired', 410, '작업 확인 기간이 지났습니다. 보관한 원본 파일을 사용해주세요.');
-  const model = getCanvasModel(row.modelId, row.providerId === 'kie' ? undefined : row.providerId);
+  const model = getCanvasModel(row.modelId, row.providerId);
   if (!model || model.providerId !== row.providerId) fail('invalid_receipt', 400, '지원하는 생성 작업이 아닙니다.');
   return row;
 }
@@ -91,9 +97,9 @@ function uploadInfo(type: unknown, size: unknown) {
   if (Number(size) > info.limit * 1024 * 1024) fail('invalid_input', 400, `이 파일은 ${info.limit}MB 이하로 준비해주세요.`);
   return info;
 }
-export function parseGeneration(value: Record<string, unknown> | null, provider: 'opensand' | 'beat' = 'opensand'): GenerationRequest {
+export function parseGeneration(value: Record<string, unknown> | null, provider: 'opensand' | 'beat' | 'sume' = 'opensand', image: 'kie' | 'sume' = 'kie'): GenerationRequest {
   if (!value || Object.keys(value).some(key => !['operationId', 'modelId', 'prompt', 'aspectRatio', 'resolution', 'durationSeconds', 'generateAudio', 'references'].includes(key))) fail('invalid_input', 400, '생성 요청을 확인해주세요.');
-  const model = typeof value.modelId === 'string' ? configuredModel(value.modelId, provider) : null;
+  const model = typeof value.modelId === 'string' ? configuredModel(value.modelId, provider, image) : null;
   if (!model || typeof value.operationId !== 'string' || !UUID.test(value.operationId) || typeof value.prompt !== 'string' || !value.prompt.trim() || value.prompt.length > (model.kind === 'video' ? 5000 : 20000) || typeof value.aspectRatio !== 'string' || !model.aspectRatios.includes(value.aspectRatio) || typeof value.resolution !== 'string' || !model.resolutions.includes(value.resolution) || typeof value.generateAudio !== 'boolean' || !Array.isArray(value.references)) fail('invalid_input', 400, '모델, 프롬프트와 생성 설정을 확인해주세요.');
   if (!Number.isSafeInteger(value.durationSeconds) || Number(value.durationSeconds) < (model.minDuration ?? 0) || Number(value.durationSeconds) > (model.maxDuration ?? 30)) fail('invalid_input', 400, '지원하는 생성 길이를 선택해주세요.');
   const counts = { image: 0, video: 0, audio: 0 }; let videoSeconds = 0; let audioSeconds = 0;
@@ -109,6 +115,7 @@ export function parseGeneration(value: Record<string, unknown> | null, provider:
     }
   }
   if (counts.image > model.maxImages || counts.video > model.maxVideos || counts.audio > model.maxAudios || videoSeconds > 30 || audioSeconds > 30) fail('invalid_input', 400, '이 모델의 참조 파일 수·길이 한도를 확인해주세요.');
+  if (model.providerId === 'sume' && counts.audio > 0 && counts.image + counts.video === 0) fail('invalid_input', 400, 'Sume 오디오 참조에는 이미지 또는 영상 참조도 함께 연결해주세요.');
   return { ...value, prompt: value.prompt.trim() } as GenerationRequest;
 }
 
@@ -126,7 +133,7 @@ export function createCanvasHandlers(deps: CanvasDependencies) {
   async function result(row: Receipt): Promise<ProviderResult> {
     const key = providerKey(deps.env, row.providerId);
     if (!key) fail('config_missing', 503, '선택한 생성 API 연결이 필요합니다.');
-    const value = row.providerId === 'opensand' ? await pollOpenSand(row.taskId, key, deps.fetcher) : row.providerId === 'beat' ? await pollBeat(row.taskId, key, deps.fetcher) : await pollKie(row.taskId, key, deps.fetcher);
+    const value = row.providerId === 'sume' ? await pollSume(row.taskId, key, row.modelId, deps.fetcher) : row.providerId === 'opensand' ? await pollOpenSand(row.taskId, key, deps.fetcher) : row.providerId === 'beat' ? await pollBeat(row.taskId, key, deps.fetcher) : await pollKie(row.taskId, key, deps.fetcher);
     if (value.outputs.some(output => !isPublicHttps(output.url) || output.url.includes(key))) fail('invalid_response', 502, '공급자의 파일 주소를 확인하지 못했습니다.');
     return value;
   }
@@ -139,12 +146,12 @@ export function createCanvasHandlers(deps: CanvasDependencies) {
       if (verified.kind !== ref.kind) fail('invalid_input', 400, '참조 파일 종류가 일치하지 않습니다.');
       const signed = await storage.createSignedUrl(ref.assetKey, 3600);
       if (signed.error || !signed.data || !isPublicHttps(signed.data.signedUrl)) fail('storage_unavailable', 503, '참조 파일을 준비하지 못했습니다.');
-      return { kind: ref.kind, url: signed.data.signedUrl, durationSeconds: ref.durationSeconds };
+      return { kind: ref.kind, url: signed.data.signedUrl, durationSeconds: ref.durationSeconds, mime: info.data.contentType };
     }
     const row = verifyJobReceipt(ref.jobReceipt, user.id, deps.env, now()); const previous = await result(row);
     const output = previous.outputs[ref.outputIndex ?? -1];
     if (previous.state !== 'succeeded' || !output || output.kind !== ref.kind) fail('invalid_input', 400, '완료된 생성 결과를 참조로 선택해주세요.');
-    return { kind: ref.kind, url: output.url, durationSeconds: ref.durationSeconds };
+    return { kind: ref.kind, url: output.url, durationSeconds: ref.durationSeconds, mime: output.mime };
   }
   function handler(fn: (request: Request) => Promise<Response>) {
     return async (request: Request) => {
@@ -159,7 +166,7 @@ export function createCanvasHandlers(deps: CanvasDependencies) {
     models: handler(async () => {
       const user = await deps.owner(); const enabled = deps.env.CANVAS_GENERATION_ENABLED === 'true';
       const models = MODELS.map(base => {
-        const model = configuredModel(base.id, videoProvider(deps.env))!;
+        const model = configuredModel(base.id, videoProvider(deps.env), imageProvider(deps.env))!;
         const verified = model.providerId !== 'opensand' || OPENSAND_ROUTE_VERIFIED;
         return {
           ...model, connected: Boolean(providerKey(deps.env, model.providerId)),
@@ -172,7 +179,8 @@ export function createCanvasHandlers(deps: CanvasDependencies) {
     generate: handler(async request => {
       const user = await owner(); const blocked = await mutation(request, user, 'canvas-generate', 12); if (blocked) return blocked;
       const provider = videoProvider(deps.env);
-      const input = parseGeneration(await readJsonObject(request, 60000), provider); const model = configuredModel(input.modelId, provider)!;
+      const image = imageProvider(deps.env);
+      const input = parseGeneration(await readJsonObject(request, 60000), provider, image); const model = configuredModel(input.modelId, provider, image)!;
       const key = providerKey(deps.env, model.providerId);
       if (!key) fail('config_missing', 503, '선택한 생성 API 연결이 필요합니다.');
       if (deps.env.CANVAS_GENERATION_ENABLED !== 'true') fail('generation_disabled', 503, '유료 생성 기능이 아직 활성화되지 않았습니다.');
@@ -181,7 +189,7 @@ export function createCanvasHandlers(deps: CanvasDependencies) {
       const references = [];
       for (const ref of input.references) references.push(await resolveReference(ref, user));
       const providerInput: ProviderInput = { ...input, references, operationId: createHmac('sha256', signingKey).update(`operation:${user.id}:${input.operationId}`).digest('hex') };
-      const job = model.providerId === 'opensand' ? await submitOpenSand(providerInput, key, deps.fetcher) : model.providerId === 'beat' ? await submitBeat(providerInput, key, deps.fetcher) : await submitKie(providerInput, key, deps.fetcher);
+      const job = model.providerId === 'sume' ? await submitSume(providerInput, key, deps.fetcher) : model.providerId === 'opensand' ? await submitOpenSand(providerInput, key, deps.fetcher) : model.providerId === 'beat' ? await submitBeat(providerInput, key, deps.fetcher) : await submitKie(providerInput, key, deps.fetcher);
       if (!TASK.test(job.taskId)) fail('invalid_response', 502, '생성 작업 번호를 확인하지 못했습니다.');
       const receipt = signJobReceipt({ v: 1, ownerId: user.id, providerId: model.providerId as Receipt['providerId'], modelId: model.id, taskId: job.taskId, issuedAt: now() }, deps.env);
       return json({ receipt, state: 'queued', pollAfterSeconds: job.pollAfterSeconds }, 202);

@@ -98,3 +98,20 @@ test('video reference estimates enforce provider limits and known input duration
   ]) assert.throws(() => estimateGenerationCost({ modelId: 'seedance-2-5', providerId: 'beat', resolution: '720p', durationSeconds: 5, references }));
   assert.throws(() => estimateGenerationCost({ modelId: 'seedance-2-5', resolution: '720p', durationSeconds: 5, references: [{ kind: 'video', durationSeconds: 5 }] }));
 });
+
+test('Sume catalog is explicit and its estimates never borrow the Kie or Beat prices', () => {
+  assert.equal(getCanvasModel('seedream-5-pro', 'sume').providerId, 'sume');
+  assert.equal(getCanvasModel('seedance-2-5', 'sume').maxImages, 30);
+  assert.equal(getCanvasModel('seedream-5-pro', 'sume').aspectRatios.includes('21:9'), false);
+  assert.deepEqual(getCanvasModel('seedream-5-5', 'sume').resolutions, ['1K', '1.5K', '2K']);
+  for (const [modelId, resolution, amount] of [['seedream-5-pro', '2K', 0.0855], ['seedream-5-5', '2K', 0.035], ['nano-banana-2-1', '4K', 0.1134]]) {
+    const quote = estimate(modelId, resolution, 0, { providerId: 'sume' });
+    assert.equal(quote.amount, amount); assert.equal(quote.approximate, true); assert.match(quote.note, /Sume/);
+  }
+  assert.equal(estimate('seedream-5-5', '2K', 1, { providerId: 'sume' }).amount, null);
+  for (const durationSeconds of [15, 30]) for (const [resolution, rate] of [['720p', 0.2197], ['1080p', 0.5402]]) {
+    assert.equal(estimate('seedance-2-5', resolution, 0, { providerId: 'sume', durationSeconds }).amount, Math.round(rate * durationSeconds * 1e6) / 1e6);
+  }
+  assert.equal(estimateGenerationCost({ modelId: 'seedance-2-5', providerId: 'sume', resolution: '720p', durationSeconds: 15, references: [{ kind: 'video', durationSeconds: 5 }] }).amount, null);
+  assert.throws(() => estimateGenerationCost({ modelId: 'seedance-2-5', providerId: 'sume', resolution: '720p', durationSeconds: 15, references: [{ kind: 'audio', durationSeconds: 5 }] }));
+});
