@@ -1,6 +1,6 @@
-# BOTTOPIA Studio local MCP v1
+# Boto Studio local MCP v1
 
-Claude Desktop와 Codex가 **로컬 stdio 프로세스**로 실행하는 실제 MCP 서버다. 웹사이트 계정이나 브라우저 Canvas의 IndexedDB에 직접 접속하지 않는다. Claude 웹·모바일에서 추가할 원격 URL은 아직 없다. HTTP/OAuth 원격 서버·배포 인증은 후속 범위다.
+표시 이름은 **Boto Studio**, MCP 설정 ID는 `boto-studio`다. Claude Desktop와 Codex가 **로컬 stdio 프로세스**로 실행하는 실제 MCP 서버다. 웹사이트 계정이나 브라우저 Canvas의 IndexedDB에 직접 접속하지 않는다. Claude 웹·모바일에서 추가할 원격 URL은 아직 없다. HTTP/OAuth 원격 서버·배포 인증은 후속 범위다.
 
 ## 설치와 실행
 
@@ -20,7 +20,7 @@ npm start --prefix /ABSOLUTE/PATH/TO/bottopia/mcp
 실제 설치 병합·백업은 관리자가 수행한다. 경로 placeholder를 저장소의 실제 절대 경로로 바꾼다. `/opt/homebrew/bin/node`도 해당 컴퓨터의 Node22+ 절대 경로로 맞춘다. API키를 설정 JSON/TOML에 복사하지 않는다.
 
 - Claude Desktop: [예시](../mcp/examples/claude-desktop.json)를 `~/Library/Application Support/Claude/claude_desktop_config.json`의 `mcpServers`에 **기존 항목을 보존하여 병합**하고 앱을 완전히 재시작한다.
-- Codex: [예시](../mcp/examples/codex.toml)를 `~/.codex/config.toml`의 별도 `mcp_servers.bottopia-studio` 항목으로 병합한다. 기존 서버 설정을 덮어쓰지 않는다.
+- Codex: [예시](../mcp/examples/codex.toml)를 `~/.codex/config.toml`의 별도 `mcp_servers.boto-studio` 항목으로 병합한다. 기존 서버 설정을 덮어쓰지 않는다.
 
 공통 실행 명령은 `node --experimental-strip-types /ABSOLUTE/PATH/TO/bottopia/mcp/src/server.mjs`다. cwd에 의존하지 않는다. 두 예시는 `BOTTOPIA_MCP_ALLOW_GENERATION=false`를 명시한다.
 

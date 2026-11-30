@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "bottopia-studio": {
+    "boto-studio": {
       "command": "/opt/homebrew/bin/node",
       "args": ["--experimental-strip-types", "/ABSOLUTE/PATH/TO/bottopia/mcp/src/server.mjs"],
       "env": { "BOTTOPIA_MCP_ALLOW_GENERATION": "false" }

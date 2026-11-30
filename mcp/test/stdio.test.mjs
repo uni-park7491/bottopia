@@ -12,7 +12,8 @@ test('real stdio initialize, tools/list and offline tools/call work without priv
   const transport=new StdioClientTransport({command:process.execPath,args:['--experimental-strip-types',resolve('src/server.mjs')],env,stderr:'pipe'});
   const client=new Client({name:'bottopia-offline-test',version:'1.0.0'});
   t.after(()=>client.close());await client.connect(transport);
-  assert.equal(client.getServerVersion().name,'bottopia-studio');
+  assert.equal(client.getServerVersion().name,'boto-studio');
+  assert.equal(client.getServerVersion().title,'Boto Studio');
   const list=await client.listTools();assert.equal(list.tools.length,10);
   const models=await client.callTool({name:'bottopia_models',arguments:{}});assert.equal(models.structuredContent.generationEnabled,false);assert.equal(models.structuredContent.models.length,4);
   const estimate=await client.callTool({name:'bottopia_estimate',arguments:{modelId:'seedream-5-5',prompt:'A real offline estimate',resolution:'2K'}});assert.equal(estimate.structuredContent.estimate.amount,.035);

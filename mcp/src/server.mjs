@@ -13,7 +13,7 @@ const generationInput = {
 const readonly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 export function createMcpServer(service = createService()) {
-  const server = new McpServer({ name: 'bottopia-studio', version: '0.1.0' }, { instructions: 'Local BOTTOPIA project files and Sume tools. Paid generation is OFF unless the local operator explicitly enables it. Always prepare and review the price first. Never ask for or print API keys in tool arguments. No live browser Canvas synchronization or remote/web connector is provided.' });
+  const server = new McpServer({ name: 'boto-studio', title: 'Boto Studio', version: '0.1.0' }, { instructions: 'Local BOTTOPIA project files and Sume tools. Paid generation is OFF unless the local operator explicitly enables it. Always prepare and review the price first. Never ask for or print API keys in tool arguments. No live browser Canvas synchronization or remote/web connector is provided.' });
   const register = (name, config, action) => server.registerTool(name, config, async args => {
     try {
       const result = await action(args);
