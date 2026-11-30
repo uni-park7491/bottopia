@@ -18,19 +18,21 @@ const socialLinks = (profile: PublicCreator) => [
 export default function CreatorProfile({ handle }: { handle: string }) {
   const [profile, setProfile] = useState<PublicCreator | null>(null);
   const [works, setWorks] = useState<CreatorWork[]>([]);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'not-found' | 'unavailable' | null>(null);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    fetch(`/api/creators/${encodeURIComponent(handle)}`).then((response) => response.ok ? response.json() : Promise.reject())
+    fetch(`/api/creators/${encodeURIComponent(handle)}`).then((response) => response.ok ? response.json() : Promise.reject(response.status))
       .then((data) => { if (active) { setProfile(data.profile); setWorks(data.works ?? []); } })
-      .catch(() => { if (active) setFailed(true); });
+      .catch((status) => { if (active) setFailed(status === 404 ? 'not-found' : 'unavailable'); });
     return () => { active = false; };
-  }, [handle]);
+  }, [handle, retry]);
 
   function play(target: HTMLElement) { const video = target.querySelector('video'); if (video) void video.play().catch(() => undefined); }
   function stop(target: HTMLElement) { const video = target.querySelector('video'); if (video) { video.pause(); video.currentTime = 0; } }
 
-  if (failed) return <main className="work-detail-state"><p>404 / CREATOR SIGNAL LOST</p><h1>CREATOR<br />NOT FOUND.</h1><Link href="/creators">RETURN TO CREATORS ↗</Link></main>;
+  if (failed === 'not-found') return <main className="work-detail-state"><p>404 / CREATOR SIGNAL LOST</p><h1>CREATOR<br />NOT FOUND.</h1><Link href="/creators">RETURN TO CREATORS ↗</Link></main>;
+  if (failed === 'unavailable') return <main className="work-detail-state" role="alert"><p>크리에이터를 불러오지 못했습니다. 연결을 확인하고 다시 시도해주세요.</p><button onClick={() => { setFailed(null); setRetry(value => value + 1); }}>다시 불러오기</button><Link href="/creators">RETURN TO CREATORS ↗</Link></main>;
   if (!profile) return <main className="work-detail-state"><p>BOTTOPIA / RECEIVING PROFILE</p><h1>LOADING<br />CREATOR...</h1></main>;
 
   const links = socialLinks(profile).flatMap(([label, url]) => url ? [[label, url] as const] : []);

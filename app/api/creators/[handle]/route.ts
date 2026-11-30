@@ -14,12 +14,14 @@ export async function GET(_: Request, { params }: { params: Promise<{ handle: st
   if (!handle) return NextResponse.json({ error: 'Creator not found' }, { status: 404 });
   const admin = createAdminClient();
   const result = await admin.from('profiles').select(await profileColumns(admin)).eq('handle', handle).maybeSingle().returns<ProfileRow>();
-  if (result.error || !result.data) return NextResponse.json({ error: 'Creator not found' }, { status: 404 });
+  if (result.error) return NextResponse.json({ error: 'Could not read creator profile' }, { status: 503 });
+  if (!result.data) return NextResponse.json({ error: 'Creator not found' }, { status: 404 });
   const profile = serializeProfile(result.data as ProfileRow);
   const visible = profile.creatorStatus !== 'SUSPENDED' && (profile.creatorStatus === 'APPROVED' || profile.role === 'FOUNDING_CREATOR' || profile.role === 'ADMIN');
   if (!visible) return NextResponse.json({ error: 'Creator not found' }, { status: 404 });
 
   const works = await admin.from('works').select('*').eq('creator_id', profile.id).eq('published', true).order('created_at', { ascending: false });
+  if (works.error) return NextResponse.json({ error: 'Could not read creator works' }, { status: 503 });
   const serializedWorks = (works.data ?? []).map((row) => ({
     id: row.id,
     slug: row.slug,

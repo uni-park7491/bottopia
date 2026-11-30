@@ -4,7 +4,7 @@ import type {VideoReference} from '../../lib/video-references';
 import {genreLabel,workGenres,matchesVideoFilters} from '../../lib/work-genres';
 import {copyText} from '../../lib/clipboard';
 import type {Locale} from '../i18n';
-import {loadMemberPrompt,memberPromptNotice} from '../../lib/member-prompt';
+import {loadMemberPrompt,memberPromptPlaceholder} from '../../lib/member-prompt';
 
 export default function VideoReferences({locale}:{locale:Locale}) {
   const [videoReferences,setReferences]=useState<VideoReference[]>([]);
@@ -40,7 +40,7 @@ export default function VideoReferences({locale}:{locale:Locale}) {
     {loading?<p role="status">{ko?'레퍼런스 불러오는 중…':'Loading references…'}</p>:loadFailed?<p role="alert">{ko?'레퍼런스를 불러오지 못했습니다. 새로고침 후 다시 시도해주세요.':'Unable to load references. Refresh to retry.'}</p>:visible.length ? <div className="reference-grid">{visible.map(item=><article className="reference-card" key={item.id}>
       <a className="reference-source-cover" href={item.sourceUrl} target="_blank" rel="noopener noreferrer" aria-label={`${item.title} · ${ko?'원본 영상 보기':'View source video'}`}><span>{genreLabel(item.category,locale)}</span><strong>{item.durationSeconds}<small> SEC</small></strong><span>{ko?'원본 영상 보기 ↗':'Watch at source ↗'}</span></a>
       <div className="reference-card-copy"><div className="reference-tags"><span>{item.model}</span><span>{ko?item.region:item.region==='국내'?'Korea':'International'}</span></div><h3>{item.title}</h3><p>{item.summary}</p><a className="reference-credit" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{ko?'출처':'Source'} · {item.author} ↗</a><small className="reference-date">{item.publishedAt??(ko?'게시일 미확인':'Publication date unverified')}</small>
-      <details><summary>{ko?'재구성 프롬프트':'Adapted prompt'} <span>+</span></summary><p>{item.prompt||memberPromptNotice[locale]}</p><button onClick={()=>copyPrompt(item)}>{copied===item.id?(ko?'복사 완료':'Copied'):(ko?'프롬프트 복사':'Copy prompt')}</button>{error===item.id&&<p role="alert">{ko?'프롬프트를 가져오거나 복사하지 못했습니다. 다시 시도해주세요.':'Unable to load or copy the prompt. Please retry.'}</p>}</details>
+      <details><summary>{ko?'재구성 프롬프트':'Adapted prompt'} <span>+</span></summary><p>{item.prompt||memberPromptPlaceholder[locale]}</p><button onClick={()=>copyPrompt(item)}>{copied===item.id?(ko?'복사 완료':'Copied'):(ko?'프롬프트 복사':'Copy prompt')}</button>{error===item.id&&<p role="alert">{ko?'프롬프트를 가져오거나 복사하지 못했습니다. 다시 시도해주세요.':'Unable to load or copy the prompt. Please retry.'}</p>}</details>
       <details className="reference-evidence"><summary>{ko?'확인 정보':'Verification notes'}</summary><p>{item.evidence}</p></details></div>
     </article>)}</div>:<div className="archive-empty"><h3>{ko?'이 조건으로 확인된 자료가 없습니다.':'No verified references for these filters.'}</h3><button onClick={()=>{setGenre('ALL');setModel('ALL');setDuration('ALL');setRegion('ALL');}}>{ko?'필터 초기화':'Reset filters'}</button></div>}
   </div>;

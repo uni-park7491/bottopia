@@ -490,11 +490,12 @@ body { background: #f6f7f8; }
 .community-join .auth-note { border-color: var(--ink); color: var(--ink); }
 
 .community-panel { margin-top: 34px; padding-top: 28px; border-top: 1px solid var(--ink); }
-.community-panel.is-preview { padding: 22px; border: 1px dashed #999; background: #e9e7e0; }
+.community-panel.is-preview { padding: 22px; border: 1px dashed var(--site-line); background: var(--site-soft); color: var(--site-text); }
 .community-panel h3 { margin: 8px 0 7px; font-size: 24px; letter-spacing: -.04em; }
 .community-panel p { margin: 0; }
 .community-panel > div > span, .community-heading > div > span { color: #777; font: 800 8px monospace; letter-spacing: .1em; }
-.community-panel.is-preview p { color: #777; font-size: 12px; line-height: 1.5; }
+.community-panel.is-preview p { color: var(--site-muted); font-size: 12px; line-height: 1.5; }
+.community-panel.is-preview > div > span { color: var(--site-muted); }
 .community-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .community-heading > div > p { max-width: 420px; color: #666; font-size: 12px; line-height: 1.5; }
 .community-heading > button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }

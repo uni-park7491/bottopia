@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import AboutPage from './components/AboutPage';
 import HomeHero from './components/HomeHero';
 import { usePathname } from 'next/navigation';
@@ -8,6 +8,7 @@ import CreatorArchive from './components/CreatorArchive';
 import RecruitmentBoard from './components/RecruitmentBoard';
 import { useSiteLocale } from './useSiteLocale';
 import { operatorEmail, operatorMailto } from '../lib/contact';
+import { useModalFocus } from './components/useModalFocus';
 
 
 type SiteSection = 'feed' | 'community' | 'ecosystem' | 'about';
@@ -78,6 +79,8 @@ export default function Home() {
   const pathname = usePathname();
   const section: SiteSection = pathname === '/community' ? 'community' : pathname === '/ecosystem' ? 'ecosystem' : pathname === '/about' ? 'about' : 'feed';
   const [inquiryOpen, setInquiryOpen] = useState(false);
+  const inquiry = useRef<HTMLElement>(null);
+  useModalFocus(inquiryOpen, inquiry);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const [inquirySending, setInquirySending] = useState(false);
@@ -129,7 +132,7 @@ export default function Home() {
 
       {inquiryOpen && (
         <div className="modal-backdrop inquiry-backdrop" role="presentation" onMouseDown={() => setInquiryOpen(false)}>
-          <section className="inquiry-panel" role="dialog" aria-modal="true" aria-labelledby="inquiry-title" onMouseDown={(event) => event.stopPropagation()}>
+          <section ref={inquiry} tabIndex={-1} className="inquiry-panel" role="dialog" aria-modal="true" aria-labelledby="inquiry-title" onMouseDown={(event) => event.stopPropagation()}>
             <button className="modal-close" onClick={() => setInquiryOpen(false)} aria-label={t.close}>×</button>
             <div>
               <p className="eyebrow">{t.inquiryEyebrow}</p>

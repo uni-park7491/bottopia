@@ -5,6 +5,13 @@ export const memberPromptNotice = {
   ja: 'ログイン後にプロンプトを閲覧・コピーできます。初回ログインで登録されます。',
 };
 
+export const memberPromptPlaceholder = {
+  ko: '프롬프트 복사 버튼을 누르면 원문을 불러와 표시합니다.',
+  en: 'Use Copy prompt to load and display the original prompt.',
+  zh: '点击复制提示词以加载并显示原文。',
+  ja: 'プロンプトをコピーを押すと原文が読み込まれ、表示されます。',
+};
+
 export async function loadMemberPrompt(url: string, locale: string) {
   const response = await fetch(url, { cache: 'no-store' });
   if (response.status === 401) {
