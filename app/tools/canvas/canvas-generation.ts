@@ -45,11 +45,13 @@ async function jsonRequest(path: string, init: RequestInit, fetcher: typeof fetc
   catch { throw new CanvasClientError(submission ? '생성 요청의 접수 여부를 확인하지 못했습니다. 중복 결제를 피하려면 제공자의 작업 기록을 확인한 뒤 다시 생성해주세요.' : '연결을 확인한 뒤 다시 시도해주세요.', submission); }
   let body: Record<string, unknown>;
   try { body = await response.json(); }
-  catch { throw new CanvasClientError('서버 응답을 확인하지 못했습니다.', submission && (response.ok || response.status >= 500)); }
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new CanvasClientError('서버 응답을 확인하지 못했습니다.', submission && (response.ok || response.status >= 500));
+  catch { throw new CanvasClientError('서버 응답을 확인하지 못했습니다.', submission); }
+  // An opaque proxy response cannot prove that a paid submission was rejected.
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new CanvasClientError('서버 응답을 확인하지 못했습니다.', submission);
   if (!response.ok) {
-    const preflight = ['config_missing', 'generation_disabled', 'provider_contract_pending', 'storage_unavailable'].includes(String(body.code));
-    throw new CanvasClientError(typeof body.error === 'string' ? body.error : '캔버스 요청을 처리하지 못했습니다.', submission && !preflight && (response.status >= 500 || response.status === 408));
+    const preflight = ['config_missing', 'generation_disabled', 'pricing_not_ready', 'provider_contract_pending', 'storage_unavailable'].includes(String(body.code));
+    const existingIntent = ['operation_pending', 'idempotency_conflict'].includes(String(body.code));
+    throw new CanvasClientError(typeof body.error === 'string' ? body.error : '캔버스 요청을 처리하지 못했습니다.', submission && !preflight && (existingIntent || response.status >= 500 || response.status === 408));
   }
   return body;
 }
