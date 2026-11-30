@@ -721,6 +721,12 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
         let remainingKeys = retained;
         if (!uncertain && retained.length) { try { await deleteReferences(retained); remainingKeys = []; } catch { /* Preserve keys for explicit cleanup. */ } }
         commit(value => ({ ...value, nodes: value.nodes.map(item => item.id === node.id ? { ...item, job: { ...recovery.job, assetKeys: remainingKeys } } : item) }), false);
+        // A certain rejection must replace the pre-submit unknown checkpoint too.
+        try { await persist(projectRef.current!, assetsRef.current); }
+        catch (saveError) {
+          setMessage(`${errorMessage(error)} 기기 저장도 완료하지 못했습니다. ${errorMessage(saveError)}`);
+          return false;
+        }
       }
       setMessage(errorMessage(error));
       return false;
@@ -750,7 +756,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       <div className="bc-project-actions"><label><span className="bc-sr-only">저장한 작업 선택</span><select value={projects.some(row => row.id === project.id) ? project.id : ''} disabled={!!busy} onChange={event => void switchProject(event.target.value)}>{!projects.some(row => row.id === project.id) && <option value="">현재 작업</option>}{projects.map(row => <option key={row.id} value={row.id}>{row.title || '이름 없는 작업'}</option>)}</select></label>
         <details className="bc-project-menu"><summary aria-label="작업 메뉴"><CanvasIcon name="more" /></summary><div><button onClick={() => void newProject()} disabled={!!busy}>새 캔버스</button><button onClick={() => void persist(project, assets).catch(() => {})} disabled={!!busy}>지금 저장</button><button onClick={() => void exportFile()} disabled={!!busy}>작업 파일 내려받기</button><button onClick={() => importInput.current?.click()} disabled={!!busy}>작업 파일 가져오기</button><button className="bc-danger" onClick={() => void removeProject()} disabled={!!busy || project.nodes.some(activeJob)}>이 기기의 작업 삭제</button></div></details>
         <a className="bc-credit-balance" href="/credits" aria-label={creditBalance && !creditError ? `사용 가능 ${creditBalance.available}크레딧, 보류 ${creditBalance.reserved}크레딧. 내 크레딧 보기` : '내 크레딧 확인'} title={`생성 대기열은 최대 4개입니다.${creditBalance ? ` 보류 중 ${creditBalance.reserved.toLocaleString()}크레딧` : ''}`}>{creditError ? '크레딧 확인' : creditBalance ? `${creditBalance.available.toLocaleString()} 크레딧` : '크레딧…'}</a>
-        <button className="bc-agent-toggle" type="button" aria-label="캔버스 에이전트" aria-expanded={agentOpen} aria-controls="bc-canvas-agent" onClick={() => { setAgentOpen(value => !value); setNodeMenu(null); setPanel(null); }}><span aria-hidden="true">✦</span> 에이전트</button>
+        <button className="bc-agent-toggle" type="button" aria-label="캔버스 에이전트" aria-expanded={agentOpen} aria-controls="bc-canvas-agent" onClick={event => { event.currentTarget.closest('.bottopia-canvas')?.querySelector('details.bc-project-menu[open]')?.removeAttribute('open'); setAgentOpen(value => !value); setNodeMenu(null); setPanel(null); }}><span aria-hidden="true">✦</span> 에이전트</button>
       </div>
     </header>
     <input ref={mediaInput} className="bc-file-input" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/ogg,audio/webm" multiple onChange={event => { void addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
