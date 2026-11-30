@@ -36,7 +36,15 @@ function readonlyService(env) {
   return {
     models: () => ({ ...service.models(), localStdioOnly: false, transport: 'streamable-http', mode: 'read-only', remotePersistence: false }),
     estimate: input => service.estimate(input),
-    connectionStatus: input => service.connectionStatus(input),
+    connectionStatus: async input => {
+      try { return await service.connectionStatus(input); }
+      catch (error) {
+        if (error instanceof ToolError && error.code === 'credential_unavailable') {
+          throw new ToolError('credential_unavailable', 'Configure the server SUME_API_KEY.');
+        }
+        throw error;
+      }
+    },
   };
 }
 
