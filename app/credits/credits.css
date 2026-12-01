@@ -1,5 +1,7 @@
 .credits-shell { width:min(1040px,100%); min-height:65vh; margin:0 auto; padding:clamp(36px,6vw,76px) 24px 72px; color:var(--site-text); }
 .credits-heading { margin-bottom:32px; }
+.credits-heading-top { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.credits-heading-top .credits-eyebrow { margin:0; }
 .credits-eyebrow { color:var(--site-muted); font-size:11px; font-weight:700; letter-spacing:.12em; }
 .credits-heading h1 { margin:12px 0; font-size:clamp(32px,6vw,54px); letter-spacing:-.055em; line-height:1.12; }
 .credits-heading>p:not(.credits-eyebrow),.credits-card>p,.credits-help { color:var(--site-muted); font-size:14px; line-height:1.7; }
@@ -8,10 +10,15 @@
 .credits-card { min-width:0; padding:24px; background:var(--site-panel); border:1px solid var(--site-line); border-radius:14px; }
 .credits-card h2,.credits-section-heading h2 { margin:0; font-size:19px; letter-spacing:-.025em; }
 .credits-card>p { margin:10px 0 0; }
-.credits-id-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px; margin-top:18px; }
-.credits-id-row code { min-width:0; overflow-wrap:anywhere; font-size:14px; line-height:1.6; user-select:all; }
 .credits-shell button { min-height:44px; padding:10px 14px; border:1px solid var(--site-line); border-radius:8px; background:var(--site-soft); color:var(--site-text); font-family:inherit; font-size:14px; font-weight:650; line-height:1.4; cursor:pointer; }
 .credits-shell button:disabled { cursor:wait; opacity:.6; }
+.credits-identity { position:relative; flex-shrink:0; }
+.credits-shell .credits-uuid-button { display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:8px 10px; background:transparent; color:var(--site-muted); font-size:12px; letter-spacing:.025em; }
+.credits-uuid-button:hover { color:var(--site-text); background:var(--site-soft); }
+.credits-uuid-button:focus-visible { outline:2px solid var(--site-accent); outline-offset:3px; }
+.credits-copy-feedback { position:absolute; z-index:2; top:calc(100% + 8px); right:0; width:max-content; padding:7px 10px; border:1px solid var(--site-line); border-radius:8px; background:var(--site-panel); color:var(--site-text); font-size:12px; line-height:1.6; }
+.credits-copy-feedback.is-error { width:min(320px,calc(100vw - 32px)); }
+.credits-copy-feedback code { display:block; margin-top:8px; overflow-wrap:anywhere; user-select:all; }
 .credits-wallet,.credits-history,.credits-operations { margin-top:32px; }
 .credits-section-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
 .credits-shell .credits-text-button { padding-inline:10px; background:transparent; }
@@ -59,6 +66,7 @@
 .credits-empty { margin:18px 0 0; padding:16px; border-radius:8px; color:var(--site-muted); background:var(--site-soft); font-size:14px; line-height:1.65; }
 .credits-profile-link { display:flex; align-items:center; width:fit-content; min-height:44px; margin-top:16px; color:var(--site-accent); font-size:14px; font-weight:650; text-decoration:underline; text-underline-offset:4px; }
 @media(max-width:760px) {
+  .credits-shell .credits-uuid-button { min-height:44px; }
   .credits-shell { padding:32px 16px 48px; }
   .credits-card { padding:20px; }
   .credits-balances { gap:10px; }
