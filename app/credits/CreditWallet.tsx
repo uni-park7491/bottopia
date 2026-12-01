@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { copyText } from '../../lib/clipboard';
 import { validCreditBalance, type CreditTransaction, type CreditWallet as Wallet } from './types';
 
 const names: Record<CreditTransaction['kind'], string> = { grant: '지급', reserve: '생성 예약', capture: '생성 사용', release: '예약 해제' };
@@ -29,10 +30,13 @@ export default function CreditWallet({ userId }: { userId: string }) {
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [copyMessage, setCopyMessage] = useState('');
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [operationMessage, setOperationMessage] = useState('');
   const [checkingOperation, setCheckingOperation] = useState<string | null>(null);
   const checkingRef = useRef(false);
+  const copyResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => { if (copyResetRef.current) clearTimeout(copyResetRef.current); }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,8 +55,11 @@ export default function CreditWallet({ userId }: { userId: string }) {
   }
 
   async function copyId() {
-    try { await navigator.clipboard.writeText(userId); setCopyMessage('회원 ID를 복사했습니다.'); }
-    catch { setCopyMessage('복사하지 못했습니다. 아래 회원 ID를 선택해서 복사해주세요.'); }
+    if (copyResetRef.current) clearTimeout(copyResetRef.current);
+    if (await copyText(userId)) {
+      setCopyState('copied');
+      copyResetRef.current = setTimeout(() => setCopyState('idle'), 2000);
+    } else setCopyState('failed');
   }
 
   async function copyOperation(operationId: string) {
@@ -76,12 +83,15 @@ export default function CreditWallet({ userId }: { userId: string }) {
   }
 
   return <main className="credits-shell">
-    <header className="credits-heading"><p className="credits-eyebrow">BOTTOPIA STUDIO</p><h1>내 크레딧</h1><p>이미지와 영상을 만들 때 사용할 크레딧을 확인하세요.</p><nav className="credits-links" aria-label="크레딧 메뉴">
+    <header className="credits-heading"><div className="credits-heading-top"><p className="credits-eyebrow">BOTTOPIA STUDIO</p><div className="credits-identity">
+      <button type="button" className="credits-uuid-button" onClick={() => void copyId()} aria-label="회원 UUID 복사" title="UUID 복사" aria-describedby={copyState === 'failed' ? 'credits-uuid-error' : undefined}>UUID<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{copyState === 'copied' ? <path d="m5 12 4 4L19 6" /> : <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>}</svg></button>
+      {copyState === 'copied' && <span className="credits-copy-feedback" role="status">복사됨</span>}
+      {copyState === 'failed' && <div className="credits-copy-feedback is-error" id="credits-uuid-error" role="alert">복사 권한을 확인하거나 UUID를 직접 복사해주세요.<code>{userId}</code></div>}
+    </div></div><h1>내 크레딧</h1><p>이미지와 영상을 만들 때 사용할 크레딧을 확인하세요.</p><nav className="credits-links" aria-label="크레딧 메뉴">
       {/* Document navigation applies the workspace isolation headers. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a href="/tools">캔버스로 ↗</a><Link href="/profile">내 프로필</Link>{wallet?.canManageCredits && <Link href="/admin/credits">크레딧 지급 관리 ↗</Link>}
     </nav></header>
-    <section className="credits-card credits-identity" aria-labelledby="credits-id-title"><h2 id="credits-id-title">내 회원 ID</h2><p>크레딧을 지급받을 때 운영자에게 이 ID를 알려주세요.</p><div className="credits-id-row"><code>{userId}</code><button type="button" onClick={() => void copyId()}>ID 복사</button></div>{copyMessage && <p className="credits-status" role="status">{copyMessage}</p>}</section>
     <section className="credits-wallet" aria-label="크레딧 잔액" aria-busy={loading}>
       <div className="credits-section-heading"><h2>잔액</h2><button type="button" className="credits-text-button" disabled={loading || Boolean(checkingOperation)} onClick={() => void refresh()}>새로 확인</button></div>
       {loading ? <p className="credits-status" role="status">크레딧을 불러오는 중…</p> : error ? <p className="credits-status is-error" role="alert">{error}</p> : wallet && <>
