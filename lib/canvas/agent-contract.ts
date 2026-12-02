@@ -1,6 +1,11 @@
 import { buildCanvasAgentContext, parseCanvasAgentPlan, type CanvasAgentPlan } from './agent-plan.ts';
 import type { CanvasProject } from './types.ts';
 
+// Model IDs are intersected with the selected key's live Models API response.
+export const CLAUDE_AGENT_MODEL_IDS = ['claude-fable-5-2', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] as const;
+export type ClaudeAgentModelId = (typeof CLAUDE_AGENT_MODEL_IDS)[number];
+export type ClaudeAgentModelOption = { id: ClaudeAgentModelId; displayName: string };
+
 const nodeSettings = {
   title: { type: 'string', maxLength: 160 }, text: { type: 'string', maxLength: 12000 },
   modelId: { type: 'string', enum: ['seedream-5-pro', 'seedream-5-5', 'nano-banana-2-1', 'seedance-2-5'] },

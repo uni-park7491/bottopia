@@ -689,32 +689,47 @@
 }
 .bottopia-canvas .bc-duration-field {
   flex:0 0 auto;
-  min-width:47px;
-  height:27px;
-  padding:0 5px 0 0;
-  background:transparent;
-  border-radius:5px;
-  font-size:10px
+  min-width:48px;
+  font-size:11px
 }
-.creative-tools.is-canvas-tool .bottopia-canvas .bc-duration-field input[type=number] {
-  flex:0 0 33px;
-  min-width:33px;
-  width:33px;
-  box-sizing:border-box;
-  min-height:0;
-  height:27px;
-  padding:3px 0 3px 5px;
+.bc-duration-field summary {
+  padding:7px 5px;
+  border-radius:5px;
+  list-style:none;
+  cursor:pointer;
+  font-variant-numeric:tabular-nums
+}
+.bc-duration-field summary::-webkit-details-marker { display:none }
+.bc-duration-field summary:hover { background:#3c3c3c }
+.bc-duration-field summary:focus-visible { outline:2px solid #b9c7e0 }
+.bc-duration-field>div {
+  position:absolute;
+  left:0;
+  bottom:calc(100% + 8px);
+  z-index:4;
+  width:min(240px,calc(100vw - 60px));
+  padding:14px;
+  border:1px solid #555;
+  border-radius:10px;
+  background:#303030;
+  box-shadow:0 8px 24px #0004
+}
+.bc-duration-field label { display:flex; justify-content:space-between; font-size:12px; margin:0 }
+.bc-duration-field output { color:#eee; font-variant-numeric:tabular-nums }
+.creative-tools.is-canvas-tool .bottopia-canvas .bc-duration-field input[type=range] {
+  display:block;
+  width:100%;
+  height:40px;
+  min-height:40px;
+  margin:4px 0;
+  padding:0;
   border:0;
   background:transparent;
-  color:inherit;
-  border-radius:0;
-  font-size:10px;
-  line-height:1.2;
-  appearance:textfield
+  accent-color:#d3e3ff;
+  cursor:ew-resize
 }
-.bc-duration-field input::-webkit-inner-spin-button {
-  appearance:none
-}
+.bc-duration-bounds { display:flex; justify-content:space-between; color:#aaa; font-size:10px }
+.bc-credit-cost { margin-left:auto; color:#bbb; font-size:11px; white-space:nowrap }
 .bc-audio-check {
   display:flex;
   align-items:center;
@@ -723,55 +738,6 @@
   margin:0;
   color:#b4b4b4
 }
-.bc-price-info {
-  margin-left:auto;
-  font-size:10px;
-  color:#b3b3b3;
-  white-space:nowrap
-}
-.bc-price-info summary {
-  cursor:pointer;
-  list-style:none;
-  padding:6px 4px;
-  border-radius:4px;
-  font-variant-numeric:tabular-nums
-}
-.bc-price-info summary::-webkit-details-marker {
-  display:none
-}
-.bc-price-info summary:hover {
-  color:#fff;
-  background:#373737
-}
-.bc-price-info>div {
-  position:absolute;
-  z-index:3;
-  right:0;
-  bottom:calc(100% + 6px);
-  padding:13px;
-  width:min(320px,calc(100vw - 48px));
-  border:1px solid #555;
-  border-radius:8px;
-  background:#303030;
-  box-shadow:0 8px 24px #0004;
-  color:#bababa;
-  white-space:normal;
-  font-size:11px;
-  line-height:1.7
-}
-.bc-price-info p {
-  margin:6px 0
-}
-.bc-price-info strong {
-  font-size:11px;
-  color:#eee
-}
-.bc-price-info small {
-  display:block;
-  margin-top:6px;
-  color:#929292;
-  font-size:9px
-}
 .bottopia-canvas .bc-run {
   width:32px;
   min-width:32px;
@@ -779,11 +745,12 @@
   min-height:32px;
   padding:0;
   border-radius:50%;
-  margin:0 0 0 3px;
+  margin:0 0 0 auto;
   background:#f6f6f6;
   color:#222;
   border:0
 }
+.bottopia-canvas .bc-credit-cost+.bc-run { margin-left:3px }
 .bottopia-canvas .bc-run:hover:not(:disabled) {
   background:#fff;
   color:#000
@@ -1303,9 +1270,6 @@
     padding-left:4px;
     padding-right:13px
   }
-  .bc-price-info {
-    font-size:10px
-  }
   .bc-ref-strip>small {
     max-width:150px;
     overflow:hidden;
@@ -1345,7 +1309,7 @@
 }
 /* Floating detail menus need to extend beyond the compact composer on desktop. */
 @media(min-width:561px) {
-  .bc-composer:has(.bc-node-options[open],.bc-price-info[open]) {
+  .bc-composer:has(.bc-node-options[open],.bc-duration-field[open]) {
     overflow:visible
   }
 }
@@ -1358,7 +1322,7 @@
   .bc-node-options[open] {
     position:static
   }
-  .bc-node-options>div,.bc-price-info>div {
+  .bc-node-options>div {
     position:static;
     width:100%;
     max-height:none;
@@ -1374,15 +1338,17 @@
   .bc-node-options[open]>summary {
     margin-left:auto
   }
-  .bc-price-info[open] {
+  .bc-duration-field[open] {
     width:100%;
-    order:5;
-    white-space:normal
+    order:5
   }
-  .bc-price-info[open] summary {
-    display:inline-block
+  .bc-duration-field[open]>summary { display:inline-block }
+  .bc-duration-field>div {
+    position:static;
+    width:100%;
+    margin-top:6px;
+    box-sizing:border-box;
+    box-shadow:none
   }
-  .bc-composer-footer:has(.bc-price-info[open]) {
-    flex-wrap:wrap
-  }
+
 }
