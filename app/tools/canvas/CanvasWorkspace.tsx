@@ -37,6 +37,7 @@ type ProjectSummary = { id: string; title: string; updatedAt: string };
 type Drag = {
   kind: 'pan' | 'nodes' | 'connection'; pointerId: number; startX: number; startY: number;
   viewport: CanvasProject['viewport']; nodes?: Array<{ id: string; x: number; y: number }>; sourceId?: string;
+  tapToDismiss?: boolean; moved?: boolean;
 };
 const activeJob = (node: CanvasNode) => !!node.job && !['succeeded', 'failed'].includes(node.job.state);
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : '작업을 마치지 못했습니다. 다시 확인해주세요.';
@@ -436,7 +437,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     if ((event.target as HTMLElement).closest('.bc-node,.bc-group,.bc-floating-ui,button')) return;
     if (event.button !== 0 && event.button !== 1) return;
     if (hand || spaceHand || event.button === 1 || event.pointerType === 'touch') {
-      drag.current = { kind: 'pan', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, viewport: projectRef.current!.viewport };
+      drag.current = { kind: 'pan', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, viewport: projectRef.current!.viewport, tapToDismiss: event.pointerType === 'touch' && !hand && !spaceHand };
       event.currentTarget.setPointerCapture(event.pointerId);
     } else { setSelected([]); setSelectedEdge(null); setConnecting(null); setNodeMenu(null); setPanel(null); }
     stage.current?.focus();
@@ -472,7 +473,13 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     if (!state || state.pointerId !== event.pointerId) return;
     if (state.kind === 'connection') { setConnectionPoint(worldPoint(event.clientX, event.clientY)); return; }
     const dx = event.clientX - state.startX, dy = event.clientY - state.startY;
-    if (state.kind === 'pan') commit(value => ({ ...value, viewport: { ...state.viewport, x: state.viewport.x + dx, y: state.viewport.y + dy } }), false);
+    if (state.kind === 'pan') {
+      if (state.tapToDismiss && !state.moved) {
+        if (Math.hypot(dx, dy) < 5) return;
+        state.moved = true;
+      }
+      commit(value => ({ ...value, viewport: { ...state.viewport, x: state.viewport.x + dx, y: state.viewport.y + dy } }), false);
+    }
     else commit(value => ({ ...value, nodes: value.nodes.map(node => {
       const original = state.nodes!.find(item => item.id === node.id);
       const grid = (position: number) => Math.max(-999_000, Math.min(999_000, snap ? Math.round(position / 16) * 16 : position));
@@ -489,6 +496,9 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       return;
     }
     const state = drag.current;
+    if (state?.kind === 'pan' && state.tapToDismiss && !state.moved && Math.hypot(event.clientX - state.startX, event.clientY - state.startY) < 5) {
+      setSelected([]); setSelectedEdge(null); setConnecting(null); setNodeMenu(null); setPanel(null);
+    }
     if (state?.kind === 'connection') {
       const input = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-canvas-input]');
       if (input?.dataset.canvasInput && state.sourceId) connect(state.sourceId, input.dataset.canvasInput);
