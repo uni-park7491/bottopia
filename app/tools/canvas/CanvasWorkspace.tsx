@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { DragEvent, KeyboardEvent, PointerEvent } from 'react';
 import type { CanvasAsset, CanvasJob, CanvasKind, CanvasNode, CanvasProject, ModelAvailability } from '../../../lib/canvas/types';
 import { canConnect, collectInputs, connectNodes, createNode, createProject, duplicateNodes, fitViewport, groupNodes, MAX_NODES, NODE_HEIGHT, NODE_WIDTH, removeNodes, screenToWorld, ungroupNodes } from '../../../lib/canvas/graph';
 import { estimateGenerationCost, MODELS } from '../../../lib/canvas/models';
@@ -18,6 +18,8 @@ import { quoteCredits } from '../../../lib/credits/pricing';
 import { applyCanvasAgentPlan, type CanvasAgentPlan } from '../../../lib/canvas/agent-plan';
 import { commitCanvasEdit } from '../../../lib/canvas/edit';
 import CanvasAgentPanel from './CanvasAgentPanel';
+import { pinchViewport } from '../../../lib/canvas/viewport';
+import { downloadDroppedImage, droppedImageUrl } from './canvas-drop';
 import './canvas.css';
 
 const TOOLS: Array<{ kind: CanvasKind; label: string; icon: string }> = [
@@ -35,6 +37,7 @@ type ProjectSummary = { id: string; title: string; updatedAt: string };
 type Drag = {
   kind: 'pan' | 'nodes' | 'connection'; pointerId: number; startX: number; startY: number;
   viewport: CanvasProject['viewport']; nodes?: Array<{ id: string; x: number; y: number }>; sourceId?: string;
+  tapToDismiss?: boolean; moved?: boolean;
 };
 const activeJob = (node: CanvasNode) => !!node.job && !['succeeded', 'failed'].includes(node.job.state);
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : '작업을 마치지 못했습니다. 다시 확인해주세요.';
@@ -98,6 +101,8 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
   const ownerRef = useRef('');
   const busyRef = useRef<string | null>(null);
   const drag = useRef<Drag | null>(null);
+  const touchPoints = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ viewport: CanvasProject['viewport']; points: [{ x: number; y: number }, { x: number; y: number }] } | null>(null);
   const undoStack = useRef<CanvasProject[]>([]);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const persistedAssets = useRef(new Map<string, Map<string, CanvasAsset>>());
@@ -417,11 +422,22 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     element.addEventListener('wheel', wheel, { passive: false });
     return () => element.removeEventListener('wheel', wheel);
   }, [project?.id, owner, commit]);
+  function captureTouch(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'touch' || !projectRef.current || (event.target as Element).closest('.bc-floating-ui,button,input,textarea,select,video,audio,a')) return;
+    touchPoints.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (touchPoints.current.size < 2) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const points = [...touchPoints.current.values()].slice(0, 2).map(point => ({ x: point.x - rect.left, y: point.y - rect.top })) as [{ x: number; y: number }, { x: number; y: number }];
+    pinch.current = { viewport: projectRef.current.viewport, points };
+    drag.current = null; setConnecting(null); setConnectionPoint(null);
+    for (const id of touchPoints.current.keys()) event.currentTarget.setPointerCapture(id);
+    event.preventDefault(); event.stopPropagation();
+  }
   function pointerDown(event: PointerEvent<HTMLDivElement>) {
     if ((event.target as HTMLElement).closest('.bc-node,.bc-group,.bc-floating-ui,button')) return;
     if (event.button !== 0 && event.button !== 1) return;
-    if (hand || spaceHand || event.button === 1) {
-      drag.current = { kind: 'pan', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, viewport: projectRef.current!.viewport };
+    if (hand || spaceHand || event.button === 1 || event.pointerType === 'touch') {
+      drag.current = { kind: 'pan', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, viewport: projectRef.current!.viewport, tapToDismiss: event.pointerType === 'touch' && !hand && !spaceHand };
       event.currentTarget.setPointerCapture(event.pointerId);
     } else { setSelected([]); setSelectedEdge(null); setConnecting(null); setNodeMenu(null); setPanel(null); }
     stage.current?.focus();
@@ -442,11 +458,28 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     stage.current?.setPointerCapture(event.pointerId);
   }
   function pointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === 'touch' && touchPoints.current.has(event.pointerId)) {
+      touchPoints.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch.current && touchPoints.current.size >= 2) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const points = [...touchPoints.current.values()].slice(0, 2).map(point => ({ x: point.x - rect.left, y: point.y - rect.top })) as [{ x: number; y: number }, { x: number; y: number }];
+        const viewport = pinchViewport(pinch.current.viewport, pinch.current.points, points);
+        commit(value => ({ ...value, viewport }), false);
+        event.preventDefault();
+        return;
+      }
+    }
     const state = drag.current;
     if (!state || state.pointerId !== event.pointerId) return;
     if (state.kind === 'connection') { setConnectionPoint(worldPoint(event.clientX, event.clientY)); return; }
     const dx = event.clientX - state.startX, dy = event.clientY - state.startY;
-    if (state.kind === 'pan') commit(value => ({ ...value, viewport: { ...state.viewport, x: state.viewport.x + dx, y: state.viewport.y + dy } }), false);
+    if (state.kind === 'pan') {
+      if (state.tapToDismiss && !state.moved) {
+        if (Math.hypot(dx, dy) < 5) return;
+        state.moved = true;
+      }
+      commit(value => ({ ...value, viewport: { ...state.viewport, x: state.viewport.x + dx, y: state.viewport.y + dy } }), false);
+    }
     else commit(value => ({ ...value, nodes: value.nodes.map(node => {
       const original = state.nodes!.find(item => item.id === node.id);
       const grid = (position: number) => Math.max(-999_000, Math.min(999_000, snap ? Math.round(position / 16) * 16 : position));
@@ -454,7 +487,18 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     }) }), false);
   }
   function pointerUp(event: PointerEvent<HTMLDivElement>) {
+    touchPoints.current.delete(event.pointerId);
+    if (pinch.current) {
+      pinch.current = null;
+      const remaining = [...touchPoints.current.entries()][0];
+      drag.current = remaining && projectRef.current ? { kind: 'pan', pointerId: remaining[0], startX: remaining[1].x, startY: remaining[1].y, viewport: projectRef.current.viewport } : null;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+      return;
+    }
     const state = drag.current;
+    if (state?.kind === 'pan' && state.tapToDismiss && !state.moved && Math.hypot(event.clientX - state.startX, event.clientY - state.startY) < 5) {
+      setSelected([]); setSelectedEdge(null); setConnecting(null); setNodeMenu(null); setPanel(null);
+    }
     if (state?.kind === 'connection') {
       const input = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-canvas-input]');
       if (input?.dataset.canvasInput && state.sourceId) connect(state.sourceId, input.dataset.canvasInput);
@@ -468,6 +512,9 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     }
     drag.current = null; setConnectionPoint(null);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  }
+  function cancelPointer() {
+    touchPoints.current.clear(); pinch.current = null; drag.current = null; setConnectionPoint(null); setConnecting(null);
   }
   function keyboard(event: KeyboardEvent<HTMLElement>) {
     const editing = (event.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]');
@@ -584,9 +631,30 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       if (next.nodes.length > MAX_NODES) throw new Error('노드 개수 제한을 초과합니다. 파일을 나눠 추가해주세요.');
       putAssets([...assetsRef.current, ...media]);
       commit(() => next); setSelected(nextSelected);
-      setMessage('미디어를 추가했습니다. 아직 생성 비용은 발생하지 않았습니다.');
+      setMessage('미디어를 추가했습니다.');
     } catch (error) { setMessage(errorMessage(error)); }
     finally { busyRef.current = null; setBusy(null); }
+  }
+  async function dropMedia(event: DragEvent<HTMLDivElement>) {
+    const files = Array.from(event.dataTransfer.files);
+    if (!files.length && (event.target as Element).closest('input,textarea,[contenteditable=true]')) return;
+    const url = files.length ? null : droppedImageUrl(event.dataTransfer);
+    if (!files.length && !url) { if (event.dataTransfer.types.includes('text/uri-list')) event.preventDefault(); return; }
+    event.preventDefault();
+    if (busyRef.current) return;
+    const currentProject = projectRef.current?.id;
+    const point = worldPoint(event.clientX, event.clientY);
+    uploadTarget.current = null; uploadReferenceTarget.current = null;
+    if (files.length) { await addFiles(files, point); return; }
+    busyRef.current = 'download'; setBusy('download');
+    setMessage('이미지를 가져오는 중…');
+    try {
+      const file = await downloadDroppedImage(url!);
+      if (projectRef.current?.id !== currentProject || ownerRef.current !== memberId) return;
+      busyRef.current = null; setBusy(null);
+      await addFiles([file], point);
+    } catch (error) { setMessage(errorMessage(error)); }
+    finally { if (busyRef.current === 'download') { busyRef.current = null; setBusy(null); } }
   }
   async function downloadAsset(asset: CanvasAsset) {
     try {
@@ -761,7 +829,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     </header>
     <input ref={mediaInput} className="bc-file-input" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/ogg,audio/webm" multiple onChange={event => { void addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
     <input ref={importInput} className="bc-file-input" type="file" accept=".json,.bottopia.json" onChange={event => { void importFile(event.target.files?.[0]); event.target.value = ''; }} />
-    <div ref={stage} className={`bc-stage ${hand || spaceHand ? 'is-hand' : ''} ${connecting ? 'is-connecting' : ''}`} tabIndex={0} aria-label="노드 캔버스" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={() => { drag.current = null; setConnectionPoint(null); }} onDoubleClick={event => { if (!(event.target as HTMLElement).closest('.bc-node,.bc-floating-ui,.bc-group')) { const rect = event.currentTarget.getBoundingClientRect(); openNodeMenu({ x: event.clientX - rect.left, y: event.clientY - rect.top }); } }} onContextMenu={event => { if (!(event.target as HTMLElement).closest('.bc-node,.bc-floating-ui,input,textarea,video,audio')) { event.preventDefault(); const rect = event.currentTarget.getBoundingClientRect(); openNodeMenu({ x: event.clientX - rect.left, y: event.clientY - rect.top }); } }} onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }} onDrop={event => { if (event.dataTransfer.files.length) { event.preventDefault(); uploadTarget.current = null; uploadReferenceTarget.current = null; void addFiles(Array.from(event.dataTransfer.files), worldPoint(event.clientX, event.clientY)); } }}>
+    <div ref={stage} className={`bc-stage ${hand || spaceHand ? 'is-hand' : ''} ${connecting ? 'is-connecting' : ''}`} tabIndex={0} aria-label="노드 캔버스" onPointerDownCapture={captureTouch} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancelPointer} onDoubleClick={event => { if (!(event.target as HTMLElement).closest('.bc-node,.bc-floating-ui,.bc-group')) { const rect = event.currentTarget.getBoundingClientRect(); openNodeMenu({ x: event.clientX - rect.left, y: event.clientY - rect.top }); } }} onContextMenu={event => { if (!(event.target as HTMLElement).closest('.bc-node,.bc-floating-ui,input,textarea,video,audio')) { event.preventDefault(); if (drag.current?.kind === 'pan') drag.current = null; const rect = event.currentTarget.getBoundingClientRect(); openNodeMenu({ x: event.clientX - rect.left, y: event.clientY - rect.top }); } }} onDragOver={event => { if (event.dataTransfer.types.includes('Files') || (event.dataTransfer.types.some(type => ['text/uri-list', 'text/plain'].includes(type)) && !(event.target as Element).closest('input,textarea,[contenteditable=true]'))) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } }} onDrop={event => void dropMedia(event)}>
       {!project.nodes.length && <div className="bc-empty"><span className="bc-empty-title">아이디어를 연결해보세요</span><p>아래 ＋에서 노드를 추가하거나 파일을 놓아주세요.</p><button onClick={starter}>텍스트 → 이미지 → 영상으로 시작 <CanvasIcon name="chevron" width="13" height="13" /></button></div>}
       <div className="bc-world" style={{ transform: `translate(${project.viewport.x}px,${project.viewport.y}px) scale(${project.viewport.zoom})` }}>
         <svg className="bc-edges" width="1" height="1" aria-label="노드 연결선">
@@ -806,14 +874,14 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
             <label className="bc-inline-field bc-model-field"><span className="bc-sr-only">모델</span><select aria-label="모델" disabled={!!busy || activeJob(selectedNode)} value={selectedNode.modelId} onChange={event => { const model = models.find(item => item.id === event.target.value); if (model) updateNode(selectedNode.id, { modelId: model.id, resolution: model.id === 'seedream-5-pro' || model.id === 'seedream-5-5' ? '2K' : model.resolutions.includes(selectedNode.resolution) ? selectedNode.resolution : model.resolutions[0], aspectRatio: model.aspectRatios.includes(selectedNode.aspectRatio) ? selectedNode.aspectRatio : model.aspectRatios[0] }); }}>{models.filter(model => model.kind === selectedNode.kind).map(model => <option key={model.id} value={model.id}>{model.label}</option>)}</select></label>
             <label className="bc-inline-field"><span className="bc-sr-only">비율</span><select aria-label="비율" value={selectedNode.aspectRatio} disabled={!!busy || activeJob(selectedNode)} onChange={event => updateNode(selectedNode.id, { aspectRatio: event.target.value })}>{selectedModel?.aspectRatios.map(ratio => <option key={ratio} value={ratio}>{ratio === 'auto' ? '자동' : ratio === 'adaptive' ? '적응형' : ratio}</option>)}</select></label>
             <label className="bc-inline-field"><span className="bc-sr-only">해상도</span><select aria-label="해상도" value={selectedNode.resolution} disabled={!!busy || activeJob(selectedNode)} onChange={event => updateNode(selectedNode.id, { resolution: event.target.value })}>{selectedModel?.resolutions.map(resolution => <option key={resolution}>{resolution}</option>)}</select></label>
-            {selectedNode.kind === 'video' && <><label className="bc-inline-field bc-duration-field" title="영상 길이"><input aria-label="길이 (초)" type="number" min={selectedModel?.minDuration ?? 4} max={selectedModel?.maxDuration ?? 30} step="1" disabled={!!busy || activeJob(selectedNode)} value={selectedNode.durationSeconds} onChange={event => { const value = Number(event.target.value); if (Number.isFinite(value) && value >= 1 && value <= 120) updateNode(selectedNode.id, { durationSeconds: value }); }} /><span>초</span></label><label className="bc-audio-check" title="영상 오디오 생성"><input type="checkbox" aria-label="영상에 오디오 생성" checked={selectedNode.generateAudio} disabled={!!busy || activeJob(selectedNode)} onChange={event => updateNode(selectedNode.id, { generateAudio: event.target.checked })} /><CanvasIcon name="audio" width="14" height="14" /></label></>}
-            <details className="bc-price-info"><summary title="예상 소모 크레딧과 근거">{estimatedCredits !== null ? `${estimatedCredits} C` : '요율 준비'}</summary><div><strong>{estimatedCredits !== null ? `1개 생성 · ${estimatedCredits}크레딧` : '크레딧 요율을 준비하고 있어요'}</strong>{estimate?.amount != null && <p>공급자 표시 원가 참고: ${estimate.amount.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}</p>}<p>{estimate?.note ?? selectedModel?.priceNote}</p><p>{estimate?.approximate ? '잠정 예상입니다. ' : ''}실제 청구는 달라질 수 있습니다.</p>{selectedModel && <a href={selectedModel.pricingSource} target="_blank" rel="noreferrer">{selectedModel.providerLabel} 가격표 ↗</a>}<small>{selectedModel?.checkedAt} 확인</small></div></details>
+            {selectedNode.kind === 'video' && <><details className="bc-duration-field"><summary aria-label="영상 길이 선택">{selectedNode.durationSeconds}s <span aria-hidden="true">⌄</span></summary><div><label htmlFor="bc-duration">영상 길이 <output>{selectedNode.durationSeconds}초</output></label><input id="bc-duration" aria-label="영상 길이" aria-valuetext={`${selectedNode.durationSeconds}초`} type="range" min={selectedModel?.minDuration ?? 4} max={selectedModel?.maxDuration ?? 30} step="1" disabled={!!busy || activeJob(selectedNode)} value={selectedNode.durationSeconds} onChange={event => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= (selectedModel?.minDuration ?? 4) && value <= (selectedModel?.maxDuration ?? 30)) updateNode(selectedNode.id, { durationSeconds: value }); }} /><span className="bc-duration-bounds"><span>{selectedModel?.minDuration ?? 4}초</span><span>{selectedModel?.maxDuration ?? 30}초</span></span></div></details><label className="bc-audio-check" title="영상 오디오 생성"><input type="checkbox" aria-label="영상에 오디오 생성" checked={selectedNode.generateAudio} disabled={!!busy || activeJob(selectedNode)} onChange={event => updateNode(selectedNode.id, { generateAudio: event.target.checked })} /><CanvasIcon name="audio" width="14" height="14" /></label></>}
+            {estimatedCredits !== null && <span className="bc-credit-cost" title="1개 생성에 사용하는 크레딧">{estimatedCredits} C</span>}
             <button className="bc-run" aria-label="1개 생성하기" title="크레딧을 확인하고 생성합니다" disabled={saveState === 'conflict' || !!busy || activeJob(selectedNode) || !selectedModel?.canGenerate || !!estimateError || estimatedCredits === null || !creditBalance || creditError || creditBalance.available < estimatedCredits || !inputs.prompt.trim()} onClick={() => void run()}>{busy === selectedNode.id || activeJob(selectedNode) ? <span className="bc-working-dot" /> : <CanvasIcon name="arrow" width="21" height="21" />}</button>
           </> : <><span className="bc-local-note">{selectedNode.kind === 'audio' ? '내 오디오 파일' : '직접 작성 · 생성 비용 없음'}</span>{selectedNode.kind === 'script' && <button className="bc-small-action" onClick={() => splitScript(selectedNode)}>장면 나누기</button>}{selectedNode.kind === 'audio' && <button className="bc-small-action" onClick={() => openUpload(selectedNode.id)}><CanvasIcon name="upload" width="13" height="13" />미디어 추가</button>}</>}
           <details className="bc-node-options"><summary aria-label="노드 상세 설정"><CanvasIcon name="more" width="17" height="17" /></summary><div><label className="bc-field">이름<input value={selectedNode.title} maxLength={160} onChange={event => updateNode(selectedNode.id, { title: event.target.value })} /></label>{selectedNode.kind !== 'text' && selectedNode.kind !== 'script' && <button onClick={() => openUpload(selectedNode.id)}>미디어 추가</button>}{selectedNode.assetIds.length > 0 && <><label className="bc-field">미디어 · 결과<select value={selectedAsset?.id ?? ''} onChange={event => updateNode(selectedNode.id, { selectedAssetId: event.target.value })}>{selectedNode.assetIds.map((id, index) => <option key={id} value={id}>{index + 1}. {assetMap.get(id)?.name ?? '파일을 찾을 수 없음'}</option>)}</select></label>{selectedAsset && <button onClick={() => void downloadAsset(selectedAsset)}><CanvasIcon name="download" width="14" height="14" />원본 내려받기</button>}{selectedAsset?.remoteUrl && !selectedAsset.blob && <small>결과 주소가 만료되기 전에 원본을 보관하세요.</small>}</>}{selectedNode.job?.assetKeys?.length && !activeJob(selectedNode) ? <button disabled={!!busy} onClick={() => void cleanupReferences(selectedNode)}>임시 참조 파일 정리</button> : null}<small>이 작업은 내 기기에 저장됩니다.<br />포트폴리오에 자동 게시되지 않습니다.</small></div></details>
         </div>
-        {(estimateError || ((selectedNode.kind === 'image' || selectedNode.kind === 'video') && !selectedModel?.canGenerate)) && <p className="bc-model-note">{estimateError || selectedModel?.configurationNote || (selectedModel?.connected ? '모델은 연결됐고, 현재 계정의 유료 생성은 꺼져 있습니다.' : '이 모델의 생성 API 연결이 필요합니다.')}</p>}
-        {selectedModel?.canGenerate && (creditError || estimatedCredits === null || (creditBalance && estimatedCredits > creditBalance.available)) && <p className="bc-model-note">{creditError ? '크레딧 잔액을 다시 확인해주세요.' : estimatedCredits === null ? '이 설정의 크레딧 요율을 확인한 뒤 생성할 수 있습니다.' : '사용 가능한 크레딧이 부족합니다.'} <a href="/credits">내 크레딧 보기</a></p>}
+        {estimateError && <p className="bc-model-note">{estimateError}</p>}
+        {selectedModel?.canGenerate && estimatedCredits !== null && creditBalance && estimatedCredits > creditBalance.available && <p className="bc-model-note">사용 가능한 크레딧이 부족합니다. <a href="/credits">내 크레딧 보기</a></p>}
         {selectedNode.job && <div className={`bc-job ${selectedNode.job.state}`} role="status"><strong>{JOB_LABELS[selectedNode.job.state]}</strong>{selectedNode.job.message && <span>{selectedNode.job.message}</span>}{selectedNode.job.state === 'unknown' && !selectedNode.job.receipt && <span>접수 확인 전에는 다시 생성할 수 없어요. <a href="/credits">크레딧 작업 내역</a>을 확인하고 운영자에게 작업 번호를 전달해주세요.</span>}</div>}
       </div>}
 
@@ -829,7 +897,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       {connecting && !nodeMenu && <div className="bc-connection-hint">왼쪽 ＋에 연결하거나 빈 곳에 놓아주세요 <kbd>Esc</kbd></div>}
       {(message || saveState === 'conflict') && <div className="bc-message bc-floating-ui" role="status" style={saveState === 'conflict' ? { flexDirection: 'column' } : undefined}><span>{saveState === 'conflict' ? new CanvasSaveConflictError().message + (project.nodes.some(activeJob) ? ' 진행 중인 생성은 결과를 확인한 뒤 최신본을 불러올 수 있습니다.' : '') : message}</span>{saveState === 'conflict' ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}><button style={{ width: 'auto', minHeight: 28 }} onClick={() => void exportFile()}>현재 작업 내려받기</button><button style={{ width: 'auto', minHeight: 28 }} disabled={!!busy || project.nodes.some(activeJob)} onClick={() => void loadLatestProject()}>최신 저장본 불러오기</button></div> : <button aria-label="알림 닫기" onClick={() => setMessage('')}><CanvasIcon name="close" width="14" height="14" /></button>}</div>}
       {preparedTargets && !agentOpen && <div className="bc-generation-review bc-floating-ui" role="region" aria-label="에이전트 생성 준비"><span>{preparedTargets.nodeIds.length}개 노드 · 최대 4개 대기열</span><button type="button" disabled={!!busy || !models.some(model => model.canGenerate) || project.updatedAt !== preparedTargets.updatedAt} onClick={() => void generatePreparedTargets()}>크레딧 확인 후 생성</button><button type="button" aria-label="생성 준비 취소" onClick={() => setPreparedTargets(null)}>×</button></div>}
-      <CanvasAgentPanel key={project.id} open={agentOpen} project={project} selectedIds={selected} models={models} onClose={() => setAgentOpen(false)} onApply={applyAgentPlan} />
+      <CanvasAgentPanel key={`${memberId}/${project.id}`} memberId={memberId} open={agentOpen} project={project} selectedIds={selected} models={models} onClose={() => setAgentOpen(false)} onApply={applyAgentPlan} />
     </div>
   </section>;
 }

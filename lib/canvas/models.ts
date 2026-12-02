@@ -6,19 +6,19 @@ const SEEDREAM_RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16', '2:3', '3:2', '21:
 // Public catalog only. Provider credentials belong to the authenticated server routes.
 export const MODELS: CanvasModel[] = [
   {
-    id: 'seedream-5-pro', label: '씨드림 프로 5.0', kind: 'image', providerId: 'kie', providerLabel: 'Kie',
+    id: 'seedream-5-pro', label: 'Seedream 5.0 Pro', kind: 'image', providerId: 'kie', providerLabel: 'Kie',
     resolutions: ['1K', '2K'], aspectRatios: [...SEEDREAM_RATIOS], maxImages: 10, maxVideos: 0, maxAudios: 0,
     priceNote: '1K $0.035 · 2K $0.07. 첫 참조 무료, 추가 참조당 $0.0025. Kie 표준 크레딧 요금.',
     pricingSource: 'https://kie.ai/seedream-5-0-pro', checkedAt: CHECKED_AT,
   },
   {
-    id: 'seedream-5-5', label: '씨드림 5.5', kind: 'image', providerId: 'kie', providerLabel: 'Kie',
+    id: 'seedream-5-5', label: 'Seedream 5.5', kind: 'image', providerId: 'kie', providerLabel: 'Kie',
     resolutions: ['1K', '1.5K', '2K'], aspectRatios: [...SEEDREAM_RATIOS, 'auto'], maxImages: 10, maxVideos: 0, maxAudios: 0,
     priceNote: '1K·1.5K $0.018 · 2K $0.0315. 첫 참조부터 이미지당 $0.0072.',
     pricingSource: 'https://kie.ai/seedream-5-5?model=seedream%2F5-5-image-to-image', checkedAt: CHECKED_AT,
   },
   {
-    id: 'nano-banana-2-1', label: '나노바나나 2.1', kind: 'image', providerId: 'kie', providerLabel: 'Kie',
+    id: 'nano-banana-2-1', label: 'Nano Banana 2.1', kind: 'image', providerId: 'kie', providerLabel: 'Kie',
     resolutions: ['1K', '2K', '4K'],
     aspectRatios: ['auto', '1:1', '2:3', '3:2', '1:4', '4:1', '3:4', '4:3', '4:5', '5:4', '1:8', '8:1', '9:16', '16:9', '21:9'],
     maxImages: 10, maxVideos: 0, maxAudios: 0,
@@ -26,7 +26,7 @@ export const MODELS: CanvasModel[] = [
     pricingSource: 'https://kie.ai/nano-banana-2-1', checkedAt: CHECKED_AT,
   },
   {
-    id: 'seedance-2-5', label: '시댄스 2.5', kind: 'video', providerId: 'opensand', providerLabel: 'OpenSand Standard',
+    id: 'seedance-2-5', label: 'Seedance 2.5', kind: 'video', providerId: 'opensand', providerLabel: 'OpenSand Standard',
     // 480p exists upstream but its rate is unverified, so it is not offered here.
     resolutions: ['720p', '1080p'], aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'adaptive'],
     minDuration: 4, maxDuration: 30, maxImages: 2, maxVideos: 0, maxAudios: 0,
