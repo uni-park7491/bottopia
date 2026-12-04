@@ -20,6 +20,8 @@ import { commitCanvasEdit } from '../../../lib/canvas/edit';
 import CanvasAgentPanel from './CanvasAgentPanel';
 import { pinchViewport } from '../../../lib/canvas/viewport';
 import { downloadDroppedImage, droppedImageUrl } from './canvas-drop';
+import { registerCanvasSiteTools } from './canvas-webmcp';
+import { applySharedCanvasGraph, useCanvasCloudSync } from './canvas-cloud-sync';
 import './canvas.css';
 
 const TOOLS: Array<{ kind: CanvasKind; label: string; icon: string }> = [
@@ -64,7 +66,7 @@ function MediaPreview({ asset, kind = 'image' }: { asset?: CanvasAsset; kind?: C
   return <div className="bc-audio-preview"><span aria-hidden="true">♫</span><audio crossOrigin="anonymous" onError={() => setFailedId(asset.id)} ref={value => { element.current = value; }} controls preload="metadata" aria-label={asset.name} /></div>;
 }
 
-export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: string; onOpenTools?: () => void }) {
+export default function CanvasWorkspace({ memberId, onOpenTools, active = true }: { memberId: string; onOpenTools?: () => void; active?: boolean }) {
   const [project, setProject] = useState<CanvasProject | null>(null);
   const [assets, setAssets] = useState<CanvasAsset[]>([]);
   const [owner, setOwner] = useState('');
@@ -81,6 +83,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
   const [busy, setBusy] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [agentOpen, setAgentOpen] = useState(false);
+  const [siteToolsProject, setSiteToolsProject] = useState<string | null>(null);
   const [creditBalance, setCreditBalance] = useState<CreditBalance | null>(null);
   const [creditError, setCreditError] = useState(false);
   const [preparedTargets, setPreparedTargets] = useState<PreparedTargets | null>(null);
@@ -109,6 +112,9 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
   const storageRevisions = useRef(new Map<string, string | null>());
   const storageConflicts = useRef(new Set<string>());
   const retiredProjects = useRef(new Set<string>());
+  const selectionRef = useRef<string[]>([]);
+  const agentModels = useRef(models);
+  const siteToolsController = useRef<AbortController | null>(null);
   const firstSelectedId = selected[0];
   const composerVisible = !!firstSelectedId && !connectionPoint && !agentOpen;
 
@@ -193,6 +199,8 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
   }, [memberId]);
 
   const adopt = useCallback((next: CanvasProject, media: CanvasAsset[], revision: string | null) => {
+    siteToolsController.current?.abort();
+    setSiteToolsProject(null);
     projectRef.current = next; assetsRef.current = media; ownerRef.current = memberId;
     const cacheKey = `${memberId}/${next.id}`;
     storageRevisions.current.set(cacheKey, revision); storageConflicts.current.delete(cacheKey);
@@ -201,6 +209,64 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
     setPreparedTargets(null); setAgentOpen(false);
     undoStack.current = []; setSaveState(revision !== null ? 'saved' : 'dirty');
   }, [memberId]);
+
+  useEffect(() => { selectionRef.current = selected; }, [selected]);
+  useEffect(() => { agentModels.current = models; }, [models]);
+
+  const toggleSiteTools = useCallback(async () => {
+    if (siteToolsController.current && !siteToolsController.current.signal.aborted) {
+      siteToolsController.current.abort();
+      setSiteToolsProject(null);
+      return;
+    }
+    const opened = projectRef.current;
+    if (!active || !opened || ownerRef.current !== memberId) return;
+    const controller = new AbortController();
+    siteToolsController.current = controller;
+    controller.signal.addEventListener('abort', () => setSiteToolsProject(null), { once: true });
+    const read = () => {
+      const project = projectRef.current;
+      if (!project || ownerRef.current !== memberId) throw new Error('캔버스에 다시 로그인해주세요.');
+      return { project, selectedIds: selectionRef.current };
+    };
+    try {
+      await registerCanvasSiteTools(opened.id, controller.signal, read, plan => {
+        const { project } = read();
+        if (busyRef.current) throw new Error('진행 중인 작업이 끝난 뒤 노드를 수정해주세요.');
+        if (storageConflicts.current.has(`${memberId}/${project.id}`)) throw new CanvasSaveConflictError();
+        const edited = applyCanvasAgentPlan(project, plan, agentModels.current);
+        commit(() => edited.project);
+        setPreparedTargets(null);
+        if (edited.addedNodeIds.length) setSelected(edited.addedNodeIds);
+        setMessage('에이전트가 캔버스 노드를 수정했습니다.');
+        return { project: projectRef.current!, addedNodeIds: edited.addedNodeIds };
+      });
+      if (!controller.signal.aborted) setSiteToolsProject(opened.id);
+    } catch (error) {
+      if (!controller.signal.aborted) setMessage(errorMessage(error));
+      controller.abort();
+    }
+  }, [active, commit, memberId]);
+
+  useEffect(() => {
+    if (active) return () => siteToolsController.current?.abort();
+  }, [active, memberId]);
+
+  const readSharedProject = useCallback(() => {
+    const current = projectRef.current;
+    if (!current || ownerRef.current !== memberId || storageConflicts.current.has(`${memberId}/${current.id}`)) return null;
+    return current;
+  }, [memberId]);
+  const mergeSharedProject = useCallback((expected: CanvasProject, remote: CanvasProject) => {
+    if (readSharedProject() !== expected || busyRef.current || drag.current || expected.nodes.some(activeJob)) return false;
+    commit(() => applySharedCanvasGraph(expected, remote));
+    setSelected(previous => previous.filter(id => remote.nodes.some(node => node.id === id)));
+    setSelectedEdge(null);
+    setPreparedTargets(null);
+    setMessage('MCP에서 수정한 캔버스를 반영했습니다.');
+    return true;
+  }, [commit, readSharedProject]);
+  const cloud = useCanvasCloudSync(memberId, active && owner === memberId ? project?.id : undefined, readSharedProject, mergeSharedProject);
 
   useEffect(() => {
     let cancelled = false;
@@ -549,7 +615,8 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
   }
   async function removeProject() {
     if (!project || busyRef.current || project.nodes.some(activeJob)) { setMessage('진행 중인 생성 결과를 먼저 확인해주세요.'); return; }
-    if (!window.confirm('이 기기에 저장된 캔버스와 미디어를 삭제할까요? 내려받은 작업 파일은 유지됩니다.')) return;
+    const shared = cloud.isShared();
+    if (!window.confirm(shared ? '이 캔버스와 기기에 저장된 미디어를 삭제하고 MCP 공유를 해제할까요?' : '이 기기에 저장된 캔버스와 미디어를 삭제할까요? 내려받은 작업 파일은 유지됩니다.')) return;
     busyRef.current = 'project'; setBusy('project');
     const cacheKey = `${memberId}/${project.id}`;
     try {
@@ -558,6 +625,9 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       const first = remaining[0];
       const [next, media] = first ? await Promise.all([loadProjectSnapshot(memberId, first.id), loadAssets(memberId, first.id)]) : [null, [] as CanvasAsset[]];
       if (first && !next) throw new Error('다음 캔버스의 저장본을 확인하지 못했습니다. 잠시 후 다시 시도해주세요.');
+      if (shared || cloud.isShared()) {
+        if (!await cloud.sync('disable')) throw new Error('MCP 공유를 해제하지 못했습니다. 연결을 확인한 뒤 다시 삭제해주세요.');
+      }
       await deleteProject(memberId, project.id, storageRevisions.current.get(cacheKey) ?? null);
       retiredProjects.current.add(cacheKey);
       setProjects(remaining);
@@ -897,7 +967,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools }: { memberId: s
       {connecting && !nodeMenu && <div className="bc-connection-hint">왼쪽 ＋에 연결하거나 빈 곳에 놓아주세요 <kbd>Esc</kbd></div>}
       {(message || saveState === 'conflict') && <div className="bc-message bc-floating-ui" role="status" style={saveState === 'conflict' ? { flexDirection: 'column' } : undefined}><span>{saveState === 'conflict' ? new CanvasSaveConflictError().message + (project.nodes.some(activeJob) ? ' 진행 중인 생성은 결과를 확인한 뒤 최신본을 불러올 수 있습니다.' : '') : message}</span>{saveState === 'conflict' ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}><button style={{ width: 'auto', minHeight: 28 }} onClick={() => void exportFile()}>현재 작업 내려받기</button><button style={{ width: 'auto', minHeight: 28 }} disabled={!!busy || project.nodes.some(activeJob)} onClick={() => void loadLatestProject()}>최신 저장본 불러오기</button></div> : <button aria-label="알림 닫기" onClick={() => setMessage('')}><CanvasIcon name="close" width="14" height="14" /></button>}</div>}
       {preparedTargets && !agentOpen && <div className="bc-generation-review bc-floating-ui" role="region" aria-label="에이전트 생성 준비"><span>{preparedTargets.nodeIds.length}개 노드 · 최대 4개 대기열</span><button type="button" disabled={!!busy || !models.some(model => model.canGenerate) || project.updatedAt !== preparedTargets.updatedAt} onClick={() => void generatePreparedTargets()}>크레딧 확인 후 생성</button><button type="button" aria-label="생성 준비 취소" onClick={() => setPreparedTargets(null)}>×</button></div>}
-      <CanvasAgentPanel key={`${memberId}/${project.id}`} memberId={memberId} open={agentOpen} project={project} selectedIds={selected} models={models} onClose={() => setAgentOpen(false)} onApply={applyAgentPlan} />
+      <CanvasAgentPanel key={`${memberId}/${project.id}`} memberId={memberId} open={agentOpen} project={project} selectedIds={selected} models={models} cloud={cloud} siteToolsEnabled={siteToolsProject === project.id} onToggleSiteTools={toggleSiteTools} onClose={() => setAgentOpen(false)} onApply={applyAgentPlan} />
     </div>
   </section>;
 }

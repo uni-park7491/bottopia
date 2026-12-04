@@ -74,7 +74,7 @@ export default function CreativeTools({ memberId, initialTab = 'canvas', initial
         </div>
       </div>
     </>}
-    <div className="canvas-tool-host" hidden={tab !== 'canvas'} inert={toolMenuOpen}>{visited.canvas && <CanvasWorkspace memberId={memberId} onOpenTools={() => { toolMenuOpener.current = document.activeElement as HTMLElement; setToolMenuOpen(value => !value); }} />}</div>
+    <div className="canvas-tool-host" hidden={tab !== 'canvas'} inert={toolMenuOpen}>{visited.canvas && <CanvasWorkspace memberId={memberId} active={tab === 'canvas'} onOpenTools={() => { toolMenuOpener.current = document.activeElement as HTMLElement; setToolMenuOpen(value => !value); }} />}</div>
     <div hidden={tab !== 'scenes'}>
     {visited.scenes && <StoryBuilder memberId={memberId} />}
     </div><div hidden={tab !== 'audio'}>{visited.audio && <LocalNarration memberId={memberId} engine={initialEngine} />}</div>
