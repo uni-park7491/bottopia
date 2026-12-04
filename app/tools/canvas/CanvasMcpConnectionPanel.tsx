@@ -63,7 +63,7 @@ export default function CanvasMcpConnectionPanel({ projectId, cloud }: { project
     <strong>Boto Studio MCP</strong>
     {!status || status === 'checking' ? <p role="status">연결 상태 확인 중…</p> : null}
     {status === 'local' || status === 'deleted' ? <>
-      <p>이 캔버스의 노드와 연결을 내 Claude Code·Codex에서 편집할 수 있게 공유해요. 원본 파일과 생성 결과는 기기에 남아요.</p>
+      <p>이 캔버스를 내 Claude·Claude Code·Codex에서 열고 기존 노드를 수정할 수 있어요. 원본 파일과 생성 결과는 기기에 남아요.</p>
       <button type="button" disabled={cloud.pending} onClick={() => void cloud.sync('enable')}>현재 캔버스 공유</button>
     </> : null}
     {status === 'offline' && <><p role="status">{cloud.state?.message}</p><button type="button" disabled={cloud.pending} onClick={() => void cloud.sync('retry')}>다시 확인</button></>}
@@ -89,7 +89,16 @@ export default function CanvasMcpConnectionPanel({ projectId, cloud }: { project
         <p>URL과 연결 키를 앱에 추가하세요. 키는 지금 한 번 확인할 수 있어요.</p>
         <div><button type="button" onClick={() => void copy(issued.endpoint, 'MCP URL')}>MCP URL 복사</button><button type="button" onClick={() => void copy(issued.token, '연결 키')}>연결 키 복사</button></div>
         <details><summary>연결값 보기</summary><p><code>{issued.endpoint}</code></p><p><code>{issued.token}</code></p></details>
-        <a href="https://github.com/uni-park7491/bottopia/blob/main/docs/MCP.md" target="_blank" rel="noreferrer">Claude Code·Codex 연결 방법 ↗</a>
+        <details>
+          <summary>Claude 웹·데스크톱에 연결</summary>
+          <p>Claude의 맞춤 커넥터에 MCP URL을 입력하세요.</p>
+          <p><strong>API key</strong> 방식은 <code>Authorization: Bearer</code>를 골라 연결 키를 넣으세요. <strong>Request headers</strong> 방식은 OAuth 없이 <code>Authorization</code>에 아래 복사한 값을 넣으세요.</p>
+          <div>
+            <button type="button" onClick={() => void copy(`Bearer ${issued.token}`, 'Claude 연결 값')}>Claude 연결 값 복사</button>
+            <a href="https://claude.ai/customize/connectors" target="_blank" rel="noreferrer">Claude 커넥터 열기 ↗</a>
+          </div>
+        </details>
+        <a href="https://github.com/uni-park7491/bottopia/blob/main/docs/MCP.md" target="_blank" rel="noreferrer">전체 연결 방법 ↗</a>
       </div>}
       {rows.length > 0 && <ul className="bc-mcp-connections" aria-label="발급한 연결">
         {rows.map(row => <li key={row.id}><span>{row.label} · {new Date(row.expiresAt).toLocaleDateString('ko-KR')} 만료</span><button type="button" disabled={busy || cloud.pending} onClick={() => void revoke(row.id)}>해제</button></li>)}
