@@ -7,6 +7,18 @@
 .bottopia-canvas .bc-agent-context { padding:10px 16px; border-bottom:1px solid #363636; }
 .bottopia-canvas .bc-agent-modes { display:flex; gap:4px; padding:8px 10px; border-bottom:1px solid #363636; }
 .bottopia-canvas .bc-agent-modes button { min-height:32px; white-space:normal; font-size:11px; }
+.bottopia-canvas .bc-agent-links { overflow:auto; min-height:0; padding:0 14px; }
+.bottopia-canvas .bc-agent-links section { display:grid; justify-items:start; gap:8px; padding:14px 0; border-bottom:1px solid #414141; }
+.bottopia-canvas .bc-agent-links strong { font-size:13px; }
+.bottopia-canvas .bc-agent-links p { margin:0; font-size:12px; line-height:1.55; color:#c9c9c9; overflow-wrap:anywhere; }
+.bottopia-canvas .bc-agent-links section>div { display:flex; gap:6px; flex-wrap:wrap; }
+.bottopia-canvas .bc-agent-links button { min-height:36px; padding:5px 9px; border:1px solid #575757; font-size:12px; }
+.bottopia-canvas .bc-agent-links .bc-agent-link-error { color:#ffc4ad; }
+.bottopia-canvas .bc-mcp-issued { display:grid !important; gap:8px; min-width:0; width:100%; }
+.bottopia-canvas .bc-mcp-issued>div { display:flex; gap:6px; flex-wrap:wrap; }
+.bottopia-canvas .bc-mcp-issued details,.bottopia-canvas .bc-mcp-issued a { font-size:11px; }
+.bottopia-canvas .bc-mcp-connections { display:grid; gap:6px; padding:0; margin:0; width:100%; list-style:none; }
+.bottopia-canvas .bc-mcp-connections li { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; }
 .bottopia-canvas .bc-agent-api-controls { display:grid; gap:8px; padding:10px 12px; border-bottom:1px solid #414141; }
 .bottopia-canvas .bc-agent-api-controls>div { display:flex; gap:6px; }
 .bottopia-canvas .bc-agent-api-controls label { display:block; flex:1; min-width:0; }

@@ -16,7 +16,7 @@ visit(source);
 assert.ok(handler, 'CanvasWorkspace must expose its project removal handler');
 const compiled = ts.transpileModule(`(${handler.getText(source)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
 
-function fixture({ remaining = true, missing = false, readError = false, conflict = false, queue = Promise.resolve() } = {}) {
+function fixture({ remaining = true, missing = false, readError = false, conflict = false, queue = Promise.resolve(), shared = false, cloudError = false } = {}) {
   const current = { id: 'current', nodes: [] };
   const next = { id: 'next', nodes: [] };
   const media = [{ id: 'next-image', kind: 'image' }];
@@ -24,6 +24,10 @@ function fixture({ remaining = true, missing = false, readError = false, conflic
   const state = { project: current, assets: [{ id: 'current-image' }], revision: 'current-revision', projects: [...stored.values()], busy: null, message: '', saveState: 'saved', deleted: [], adopted: [], events: [] };
   const deps = {
     project: current, memberId: 'member', activeJob: () => false,
+    cloud: {
+      isShared: () => shared,
+      sync: async action => { assert.equal(action, 'disable'); state.events.push('unshare'); return !cloudError; },
+    },
     busyRef: { current: null }, saveQueue: { current: queue },
     storageRevisions: { current: new Map([['member/current', 'current-revision']]) },
     retiredProjects: { current: new Set() }, storageConflicts: { current: new Set() },
@@ -115,4 +119,14 @@ test('a listed remaining project with no snapshot aborts deletion and preserves 
   assert.equal(deps.retiredProjects.current.size, 0); assert.equal(deps.storageConflicts.current.size, 0);
   assert.ok(state.message.length > 0);
   assert.equal(state.busy, null); assert.equal(deps.busyRef.current, null);
+});
+
+test('sharing must be revoked before deleting a shared local project', async () => {
+  const blocked = fixture({ shared: true, cloudError: true });
+  await blocked.remove();
+  assert.deepEqual(blocked.state.events, ['list', 'snapshot', 'assets', 'unshare']);
+  assert.equal(blocked.stored.get('current'), blocked.current);
+  const removable = fixture({ shared: true });
+  await removable.remove();
+  assert.deepEqual(removable.state.events, ['list', 'snapshot', 'assets', 'unshare', 'delete', 'adopt']);
 });

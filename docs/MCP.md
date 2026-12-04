@@ -1,6 +1,80 @@
-# Boto Studio MCP v1
+# Boto Studio MCP
 
-표시 이름은 **Boto Studio**, MCP 설정 ID는 `boto-studio`다. 로컬 stdio 연결은 기존 10개 도구를 제공한다. 별도 Vercel Node 배포는 소유자 Bearer 인증을 요구하는 **읽기 전용 Streamable HTTP 3개 도구**를 제공한다. 웹사이트 계정이나 브라우저 Canvas의 IndexedDB에 직접 접속하지 않는다. OAuth 로그인·Claude 웹/모바일 커넥터의 자동 연결은 구현되어 있지 않다.
+**회원 Canvas 연결**은 본 사이트의 `/api/mcp`를 사용한다. 로그인한 회원이 특정 프로젝트에 발급한 토큰으로 해당 그래프를 읽고 기존 노드를 직접 수정한다. 별도 `mcp-lemon-three.vercel.app` 소유자 전용 읽기 연결과 로컬 stdio MCP는 아래의 독립된 기존 방식이다.
+
+## 회원 Canvas 직접 편집
+
+서버 배포와 `20261204022515_member_canvas_mcp.sql` 적용이 선행되어야 한다. 마이그레이션이 없거나 서버 DB 보호 기능을 사용할 수 없으면 연결과 저장은 503으로 차단되며 임시 메모리 저장으로 대체하지 않는다. 운영 DB 마이그레이션과 배포는 코드 테스트와 별도로 검증한다.
+
+1. BOTTOPIA 웹사이트에 **자기 회원 계정으로 로그인**한다. 연결할 로컬 프로젝트에서 클라우드 연결을 명시적으로 켠다.
+2. 그 프로젝트의 MCP 연결을 만든다. 표시되는 토큰은 **한 번만 반환**되며 다시 조회할 수 없다. 유효 기간은 30일이고 프로젝트당 활성 연결은 최대 10개다.
+3. 토큰을 본인 컴퓨터의 안전한 환경변수 `BOTTOPIA_CANVAS_TOKEN`에 등록한 뒤 아래 방식으로 본인의 Codex 또는 Claude Code에 연결한다. 토큰을 채팅, 저장소, 공유 프로젝트 파일에 붙여 넣지 않는다.
+4. `boto_canvas_read`로 서버의 최신 그래프와 `revision`을 읽고, 그 버전을 `boto_canvas_node_patch`에 전달한다. 수정 결과는 서버에 영구 저장된다. 브라우저는 회원 동기화로 반영하며, 동시에 수정한 경우 충돌을 해결해야 한다.
+
+엔드포인트는 `https://bottopia.studio/api/mcp`, 방식은 Streamable HTTP, 인증은 `Authorization: Bearer <프로젝트 토큰>`이다. 토큰은 로그인 세션에서만 발급하며 DB에는 SHA-256 해시만 저장한다. 다른 회원이나 다른 프로젝트의 데이터를 조회하는 권한은 없다. 토큰 폐기, 프로젝트 연결 해제, 삭제 후 명시적 복원 시 이전 토큰은 사용할 수 없다. 서버 CAS 단계에서도 현재 토큰과 프로젝트의 연결 세대를 확인하므로 이미 진행 중인 이전 요청도 복원된 그래프를 덮어쓸 수 없다.
+
+### Codex
+
+프로세스 환경변수에 토큰이 준비된 상태에서 등록한다. 아래 명령은 변수 이름만 저장한다. GUI를 Dock에서 실행했다면 터미널의 환경변수가 자동으로 전달된다고 가정하지 말고 해당 클라이언트의 안전한 실행 환경을 설정한다.
+
+```sh
+codex mcp add boto-canvas \
+  --url https://bottopia.studio/api/mcp \
+  --bearer-token-env-var BOTTOPIA_CANVAS_TOKEN
+```
+
+기존 설정에 직접 병합할 경우:
+
+```toml
+[mcp_servers.boto-canvas]
+url = "https://bottopia.studio/api/mcp"
+bearer_token_env_var = "BOTTOPIA_CANVAS_TOKEN"
+```
+
+이 인수는 2026-12-04 설치된 `codex mcp add --help`에서 확인했다. 기존 MCP 항목을 보존하고, 회원 연결 이름은 기존 로컬 `boto-studio`와 구분한다.
+
+### Claude Code
+
+[공식 MCP 문서의 환경변수 확장](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json)은 HTTP URL과 `headers`의 `${VAR}` 참조를 지원한다. **작은따옴표를 유지**해 등록 시 셸이 실제 토큰으로 치환하지 않게 한다. `local`은 현재 프로젝트의 개인 설정이며, 여러 프로젝트에서 쓸 때는 `user` 범위를 선택할 수 있다. 프로젝트 공유 설정을 자동으로 바꾸지 않는다.
+
+```sh
+claude mcp add --transport http --scope local boto-canvas \
+  https://bottopia.studio/api/mcp \
+  --header 'Authorization: Bearer ${BOTTOPIA_CANVAS_TOKEN}'
+```
+
+이 연결의 Bearer 인증은 Claude Code에서 지원하는 방식이다. **OAuth 로그인은 구현하지 않았다.** URL 입력 후 OAuth만 허용하는 Claude 웹/모바일/일부 Desktop 커넥터 화면은 이 회원 연결 방식으로 동작한다고 보장하지 않는다. 기존 Claude Desktop 로컬 stdio 설정은 아래를 참고한다.
+
+Claude Code와 Codex의 대화·모델 사용료는 각 클라이언트의 기존 계정 계약을 따른다. BOTTOPIA는 Claude/Codex의 계정 비밀번호, 구독 토큰이나 제공자 API 키를 받거나 재사용하지 않는다. 이 MCP 연결은 노드 편집 전용이며 유료 이미지·영상 생성 도구를 제공하지 않는다.
+
+### 회원 도구와 저장 범위
+
+|도구|입력과 동작|
+|---|---|
+|`boto_canvas_read`|선택적 `projectId`(생략 시 토큰의 프로젝트). 노드·텍스트·설정·그룹·연결과 `revision`을 읽는다. 전체 그래프는 `structuredContent.project`에 한 번만 반환한다.|
+|`boto_canvas_node_patch`|`nodeId`, `expectedRevision`, `patch`, 선택적 `projectId`. 기존 노드의 `title`, `text`, `x`, `y`, `modelId`, `aspectRatio`, `resolution`, `durationSeconds`, `generateAudio`, `count`만 수정한다.|
+
+노드 ID/종류, 자산 ID, 미디어 URL, 생성 영수증/작업, 클립보드, 브라우저의 로컬 파일은 수정하거나 업로드하지 않는다. 그래프는 기존 캔버스 검증기를 거쳐 순환·중복 연결, 잘못된 종류·범위·모델 설정을 차단한다. 서버 revision은 로컬 IndexedDB 저장 버전과 별개다. 브라우저 뷰포트와 로컬 자산/작업 상태는 동기화 대상에서 제외한다.
+
+`version_conflict`는 최신 그래프를 다시 읽고 변경 의도를 대조한 뒤 처리한다. 이전 요청을 자동 재시도하지 않는다. 삭제·연결 해제는 서버에 tombstone을 남기며 일반 저장으로 복원할 수 없다. 다시 켤 때는 회원 쿠키 인증으로 정확한 tombstone revision과 `restore:true`를 명시해야 한다. 복원은 이전 토큰을 재활성화하지 않는다.
+
+### 회원 REST 계약과 운영 검증
+
+- `GET /api/canvas/projects`: 활성 프로젝트의 `id`, `title`, `revision`, `updatedAt`. 자동 생성·복원 없음.
+- `GET /api/canvas/projects/:id`: `{project,revision,updatedAt}`. 삭제된 프로젝트는 410과 tombstone revision.
+- `PUT /api/canvas/projects/:id`: `{project,expectedRevision:null|UUID,restore?:true}`. null은 최초 연결에만 사용한다. 버전 충돌은 409.
+- `DELETE /api/canvas/projects/:id`: `{expectedRevision:UUID}`. 그래프 본문 삭제 + tombstone + 기존 토큰 폐기.
+- `POST /api/canvas/mcp-connections`: `{projectId,label}` → 201 `{connection,token,endpoint}`. token은 한 번만 반환.
+- `GET /api/canvas/mcp-connections?projectId=<UUID>`: 활성·유효 연결의 메타데이터만 최신순 최대 200개. 선택적 프로젝트 필터는 본인 소유 범위에서 적용한다. 해시/토큰은 반환하지 않는다.
+- `DELETE /api/canvas/mcp-connections/:id`: 본인 연결 폐기.
+
+회원 REST는 검증된 로그인 쿠키를 사용하고, 변경 요청은 동일 출처와 지속형 속도 제한을 확인한다. MCP는 요청마다 프로젝트 토큰을 확인한다. DB 테이블/RPC는 RLS와 명시적 service-role 권한을 사용하며 일반 `anon`/`authenticated`의 직접 접근은 허용하지 않는다. 서버에서만 검증된 회원 ID를 전달한다. RPC는 `SECURITY INVOKER`이고 버전·토큰 발급/폐기·연결 세대 변경은 같은 프로젝트 잠금 아래 처리한다.
+
+`npm test`에는 실제 외부 API 호출 없는 SDK HTTP 통합 테스트와 임시 PGlite PostgreSQL에서 마이그레이션 DDL·권한·CAS·tombstone·토큰 만료/폐기/복원 검증이 포함된다. 개발용 exact 의존성 PGlite는 이 반복 가능한 SQL 보안 회귀 테스트에서만 사용한다. 실제 운영 Supabase 적용·회원 로그인·클라이언트 연결 점검은 별도다.
+
+## 기존 로컬 / 소유자 연결
+
+표시 이름은 **Boto Studio**, 기존 MCP 설정 ID는 `boto-studio`다. 로컬 stdio 연결은 기존 10개 도구를 제공한다. 별도 Vercel Node 배포는 소유자 Bearer 인증을 요구하는 **읽기 전용 Streamable HTTP 3개 도구**를 제공한다. 이 두 기존 방식은 웹사이트 계정이나 브라우저 Canvas의 IndexedDB에 직접 접속하지 않는다.
 
 ## 설치와 실행
 
