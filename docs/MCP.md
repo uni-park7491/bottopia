@@ -8,7 +8,7 @@
 
 1. BOTTOPIA 웹사이트에 **자기 회원 계정으로 로그인**한다. 창작도구 → 캔버스 → 에이전트 → 내 에이전트 → Boto Studio MCP에서 `현재 캔버스 공유`를 선택한다.
 2. 같은 화면에서 `MCP 연결 만들기`를 누른다. 연결 키는 **발급한 화면에서 한 번 표시**되고 30일 동안 유효하다. 프로젝트당 활성 연결은 최대 10개다.
-3. 토큰을 본인 컴퓨터의 안전한 환경변수 `BOTTOPIA_CANVAS_TOKEN`에 등록한 뒤 아래 방식으로 본인의 Codex 또는 Claude Code에 연결한다. 토큰을 채팅, 저장소, 공유 프로젝트 파일에 붙여 넣지 않는다.
+3. Claude 웹·데스크톱은 개인 맞춤 커넥터에 연결 키를 등록한다. Codex 또는 Claude Code는 안전한 환경변수 `BOTTOPIA_CANVAS_TOKEN`을 사용한다. 토큰을 채팅, 저장소, 공유 프로젝트 파일에 붙여 넣지 않는다.
 4. `boto_canvas_read`로 서버의 최신 그래프와 `revision`을 읽고, 그 버전을 `boto_canvas_node_patch`에 전달한다. 수정 결과는 서버에 영구 저장된다. 브라우저는 회원 동기화로 반영하며, 동시에 수정한 경우 충돌을 해결해야 한다.
 
 엔드포인트는 `https://bottopia.studio/api/mcp`, 방식은 Streamable HTTP, 인증은 `Authorization: Bearer <프로젝트 토큰>`이다. 토큰은 로그인 세션에서만 발급하며 DB에는 SHA-256 해시만 저장한다. 다른 회원이나 다른 프로젝트의 데이터를 조회하는 권한은 없다. 토큰 폐기, 프로젝트 연결 해제, 삭제 후 명시적 복원 시 이전 토큰은 사용할 수 없다. 서버 CAS 단계에서도 현재 토큰과 프로젝트의 연결 세대를 확인하므로 이미 진행 중인 이전 요청도 복원된 그래프를 덮어쓸 수 없다.
@@ -33,6 +33,17 @@ bearer_token_env_var = "BOTTOPIA_CANVAS_TOKEN"
 
 이 인수는 2026-12-04 설치된 `codex mcp add --help`에서 확인했다. 기존 MCP 항목을 보존하고, 회원 연결 이름은 기존 로컬 `boto-studio`와 구분한다.
 
+### Claude 웹·데스크톱
+
+1. Claude의 **맞춤 설정 → 커넥터 → 맞춤 커넥터 추가**를 연다.
+2. 이름에 **Boto Studio**, 서버 URL에 `https://bottopia.studio/api/mcp`를 입력한다.
+3. 화면에 표시되는 방식에 맞춰 연결 키를 입력한다.
+   - **API key → Send as → Authorization: Bearer**를 선택하면 접두어가 자동으로 붙는다. 캔버스의 **연결 키 복사** 버튼으로 복사한 키를 넣는다.
+   - **Request headers**를 사용하면 OAuth를 끄고 `Authorization`을 선택한다. 캔버스의 **Claude 연결 값 복사** 버튼으로 복사한 `Bearer …` 전체를 넣는다.
+4. 개인 커넥터를 저장한 뒤 대화에서 켠다. “Boto Studio에서 현재 캔버스의 영상 노드를 찾아 프롬프트를 바꿔줘”처럼 요청할 수 있다.
+
+이 값은 개인 캔버스 한 개에 연결된다. 조직 전체에 공유되는 커넥터에는 개인 프로젝트 키를 등록하지 않는다. [Claude 공식 요청 헤더 안내](https://claude.com/docs/connectors/custom/add-unlisted#authenticate-with-request-headers)
+
 ### Claude Code
 
 [공식 MCP 문서의 환경변수 확장](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json)은 HTTP URL과 `headers`의 `${VAR}` 참조를 지원한다. **작은따옴표를 유지**해 등록 시 셸이 실제 토큰으로 치환하지 않게 한다. `local`은 현재 프로젝트의 개인 설정이며, 여러 프로젝트에서 쓸 때는 `user` 범위를 선택할 수 있다. 프로젝트 공유 설정을 자동으로 바꾸지 않는다.
@@ -43,7 +54,7 @@ claude mcp add --transport http --scope local boto-canvas \
   --header 'Authorization: Bearer ${BOTTOPIA_CANVAS_TOKEN}'
 ```
 
-이 연결의 Bearer 인증은 Claude Code에서 지원하는 방식이다. **OAuth 로그인은 구현하지 않았다.** URL 입력 후 OAuth만 허용하는 Claude 웹/모바일/일부 Desktop 커넥터 화면은 이 회원 연결 방식으로 동작한다고 보장하지 않는다. 기존 Claude Desktop 로컬 stdio 설정은 아래를 참고한다.
+이 회원 연결은 Bearer 요청 헤더로 인증한다. Claude Desktop에서 별도 로컬 stdio 서버가 필요한 경우 아래 기존 로컬 설정을 참고한다.
 
 Claude Code와 Codex의 대화·모델 사용료는 각 클라이언트의 기존 계정 계약을 따른다. BOTTOPIA는 Claude/Codex의 계정 비밀번호, 구독 토큰이나 제공자 API 키를 받거나 재사용하지 않는다. 이 MCP 연결은 노드 편집 전용이며 유료 이미지·영상 생성 도구를 제공하지 않는다.
 
