@@ -118,6 +118,19 @@
   font-size:12px;
   font-weight:550
 }
+.bottopia-canvas .bc-home-link {
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  flex:none;
+  border-radius:7px;
+  color:var(--bc-text);
+  text-decoration:none
+}
+.bottopia-canvas .bc-home-link:hover {
+  background:#383838
+}
 .bc-brand-mark {
   display:grid;
   place-items:center;
@@ -136,22 +149,34 @@
   margin:0 2px
 }
 .bc-title-field {
+  display:flex;
+  align-items:center;
+  gap:4px;
   min-width:80px;
   max-width:280px;
-  flex:1
+  flex:1;
+  padding-right:6px;
+  border-radius:5px;
+  color:var(--bc-muted);
+  cursor:text
+}
+.bc-title-field:hover,.bc-title-field:focus-within {
+  background:#292929;
+  color:var(--bc-text)
+}
+.bc-title-field svg {
+  flex:none
 }
 .bottopia-canvas .bc-title-field input {
   height:30px;
   width:100%;
+  min-width:0;
   padding:4px 7px;
   border-color:transparent;
   background:transparent;
   border-radius:5px;
   font-size:12px;
   font-weight:500
-}
-.bottopia-canvas .bc-title-field input:hover {
-  border-color:#414141
 }
 .bc-save-state {
   display:flex;
@@ -287,6 +312,14 @@
   width:1px;
   height:1px;
   transform-origin:0 0
+}
+.bc-selection-box {
+  position:absolute;
+  z-index:4;
+  border:1px solid #b5c9f0;
+  background:#a8c2f51a;
+  border-radius:2px;
+  pointer-events:none
 }
 .bc-edges {
   position:absolute;
