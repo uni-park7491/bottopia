@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DragEvent, KeyboardEvent, PointerEvent } from 'react';
+import type { DragEvent, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import type { CanvasAsset, CanvasJob, CanvasKind, CanvasNode, CanvasProject, ModelAvailability } from '../../../lib/canvas/types';
 import { canConnect, collectInputs, connectNodes, createNode, createProject, duplicateNodes, fitViewport, groupNodes, MAX_NODES, NODE_HEIGHT, NODE_WIDTH, removeNodes, screenToWorld, ungroupNodes } from '../../../lib/canvas/graph';
 import { estimateGenerationCost, MODELS } from '../../../lib/canvas/models';
@@ -19,6 +19,7 @@ import { applyCanvasAgentPlan, type CanvasAgentPlan } from '../../../lib/canvas/
 import { commitCanvasEdit } from '../../../lib/canvas/edit';
 import CanvasAgentPanel from './CanvasAgentPanel';
 import { pinchViewport } from '../../../lib/canvas/viewport';
+import { nodesInSelection, selectionBounds, type SelectionBounds } from '../../../lib/canvas/selection';
 import { downloadDroppedImage, droppedImageUrl } from './canvas-drop';
 import { registerCanvasSiteTools } from './canvas-webmcp';
 import { applySharedCanvasGraph, useCanvasCloudSync } from './canvas-cloud-sync';
@@ -37,9 +38,10 @@ type CreditBalance = { available: number; reserved: number; activeCount: number;
 type PreparedTargets = { projectId: string; updatedAt: string; nodeIds: string[] };
 type ProjectSummary = { id: string; title: string; updatedAt: string };
 type Drag = {
-  kind: 'pan' | 'nodes' | 'connection'; pointerId: number; startX: number; startY: number;
+  kind: 'pan' | 'nodes' | 'connection' | 'selection'; pointerId: number; startX: number; startY: number;
   viewport: CanvasProject['viewport']; nodes?: Array<{ id: string; x: number; y: number }>; sourceId?: string;
   tapToDismiss?: boolean; moved?: boolean;
+  selection?: { projectId: string; start: { x: number; y: number }; before: string[]; additive: string[] };
 };
 const activeJob = (node: CanvasNode) => !!node.job && !['succeeded', 'failed'].includes(node.job.state);
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : '작업을 마치지 못했습니다. 다시 확인해주세요.';
@@ -73,12 +75,14 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [models, setModels] = useState<ModelAvailability[]>(MODELS.map(model => ({ ...model, connected: false, canGenerate: false })));
   const [selected, setSelected] = useState<string[]>([]);
+  const [selectionBox, setSelectionBox] = useState<SelectionBounds | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
   const [connectionPoint, setConnectionPoint] = useState<{ x: number; y: number } | null>(null);
   const [hand, setHand] = useState(false);
   const [spaceHand, setSpaceHand] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('loading');
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -108,6 +112,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
   const pinch = useRef<{ viewport: CanvasProject['viewport']; points: [{ x: number; y: number }, { x: number; y: number }] } | null>(null);
   const undoStack = useRef<CanvasProject[]>([]);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const leavingForHome = useRef(false);
   const persistedAssets = useRef(new Map<string, Map<string, CanvasAsset>>());
   const storageRevisions = useRef(new Map<string, string | null>());
   const storageConflicts = useRef(new Set<string>());
@@ -206,7 +211,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
     storageRevisions.current.set(cacheKey, revision); storageConflicts.current.delete(cacheKey);
     if (revision !== null) persistedAssets.current.set(cacheKey, new Map(media.map(asset => [asset.id, asset])));
     setProject(next); setAssets(media); setOwner(memberId); setSelected([]); setSelectedEdge(null); setConnecting(null); setNodeMenu(null); setPanel(null);
-    setPreparedTargets(null); setAgentOpen(false);
+    setPreparedTargets(null); setAgentOpen(false); setTitleDraft(null);
     undoStack.current = []; setSaveState(revision !== null ? 'saved' : 'dirty');
   }, [memberId]);
 
@@ -296,12 +301,24 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
   }, [project, assets, memberId, owner, busy, persist, saveState]);
 
   useEffect(() => {
+    const resetHomeNavigation = () => {
+      if (!leavingForHome.current) return false;
+      leavingForHome.current = false;
+      busyRef.current = null;
+      setBusy(null);
+      return true;
+    };
     const warn = (event: BeforeUnloadEvent) => {
-      if (saveState === 'dirty' || saveState === 'saving' || saveState === 'error' || saveState === 'conflict' || busyRef.current) event.preventDefault();
+      if (resetHomeNavigation()) return;
+      if (titleDraft !== null || saveState === 'dirty' || saveState === 'saving' || saveState === 'error' || saveState === 'conflict' || busyRef.current) event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [saveState]);
+    window.addEventListener('pageshow', resetHomeNavigation);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      window.removeEventListener('pageshow', resetHomeNavigation);
+    };
+  }, [saveState, titleDraft]);
 
   useEffect(() => {
     if (owner !== memberId) return;
@@ -477,6 +494,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
       const current = projectRef.current;
       if (!current) return;
       event.preventDefault();
+      if (drag.current?.kind === 'selection') return;
       if (event.ctrlKey || event.metaKey) {
         const rect = element.getBoundingClientRect();
         const screen = { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -495,18 +513,33 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
     const rect = event.currentTarget.getBoundingClientRect();
     const points = [...touchPoints.current.values()].slice(0, 2).map(point => ({ x: point.x - rect.left, y: point.y - rect.top })) as [{ x: number; y: number }, { x: number; y: number }];
     pinch.current = { viewport: projectRef.current.viewport, points };
-    drag.current = null; setConnecting(null); setConnectionPoint(null);
+    drag.current = null; setSelectionBox(null); setConnecting(null); setConnectionPoint(null);
     for (const id of touchPoints.current.keys()) event.currentTarget.setPointerCapture(id);
     event.preventDefault(); event.stopPropagation();
   }
   function pointerDown(event: PointerEvent<HTMLDivElement>) {
     if ((event.target as HTMLElement).closest('.bc-node,.bc-group,.bc-floating-ui,button')) return;
     if (event.button !== 0 && event.button !== 1) return;
-    if (hand || spaceHand || event.button === 1 || event.pointerType === 'touch') {
-      drag.current = { kind: 'pan', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, viewport: projectRef.current!.viewport, tapToDismiss: event.pointerType === 'touch' && !hand && !spaceHand };
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } else { setSelected([]); setSelectedEdge(null); setConnecting(null); setNodeMenu(null); setPanel(null); }
-    stage.current?.focus();
+    const current = projectRef.current;
+    if (!current || drag.current) return;
+    const panning = hand || spaceHand || event.button === 1 || event.pointerType === 'touch';
+    // An edge's own click handler must retain its target instead of being captured by the stage.
+    if (!panning && (event.target as Element).closest('.bc-edge-hit')) {
+      setConnecting(null); setConnectionPoint(null); setNodeMenu(null); setPanel(null);
+      return;
+    }
+    setSelectionBox(null);
+    if (panning) drag.current = { kind: 'pan', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, viewport: current.viewport, tapToDismiss: event.pointerType === 'touch' && !hand && !spaceHand };
+    else {
+      const rect = event.currentTarget.getBoundingClientRect();
+      drag.current = { kind: 'selection', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, viewport: current.viewport,
+        selection: { projectId: current.id, start: { x: event.clientX - rect.left, y: event.clientY - rect.top }, before: selected, additive: event.shiftKey ? selected : [] } };
+      if (!event.shiftKey) setSelected([]);
+      setSelectedEdge(null); setConnecting(null); setNodeMenu(null); setPanel(null);
+      event.preventDefault();
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    stage.current?.focus({ preventScroll: true });
   }
   function nodePointerDown(event: PointerEvent<HTMLElement>, node: CanvasNode) {
     if (event.button !== 0) return;
@@ -523,6 +556,18 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
     drag.current = { kind: 'nodes', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, viewport: projectRef.current!.viewport, nodes: projectRef.current!.nodes.filter(item => next.includes(item.id)).map(item => ({ id: item.id, x: item.x, y: item.y })) };
     stage.current?.setPointerCapture(event.pointerId);
   }
+  function updateSelection(state: Drag, clientX: number, clientY: number) {
+    const current = projectRef.current;
+    if (!state.selection || !current || state.selection.projectId !== current.id) return;
+    if (!state.moved && Math.hypot(clientX - state.startX, clientY - state.startY) < 4) return;
+    state.moved = true;
+    const element = stage.current;
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
+    const bounds = selectionBounds(state.selection.start, { x: clientX - rect.left, y: clientY - rect.top });
+    setSelectionBox(bounds);
+    setSelected(nodesInSelection(current.nodes, bounds, state.viewport, state.selection.additive));
+  }
   function pointerMove(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === 'touch' && touchPoints.current.has(event.pointerId)) {
       touchPoints.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -538,6 +583,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
     const state = drag.current;
     if (!state || state.pointerId !== event.pointerId) return;
     if (state.kind === 'connection') { setConnectionPoint(worldPoint(event.clientX, event.clientY)); return; }
+    if (state.kind === 'selection') { updateSelection(state, event.clientX, event.clientY); return; }
     const dx = event.clientX - state.startX, dy = event.clientY - state.startY;
     if (state.kind === 'pan') {
       if (state.tapToDismiss && !state.moved) {
@@ -562,6 +608,8 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
       return;
     }
     const state = drag.current;
+    if (state && state.pointerId !== event.pointerId) return;
+    if (state?.kind === 'selection') updateSelection(state, event.clientX, event.clientY);
     if (state?.kind === 'pan' && state.tapToDismiss && !state.moved && Math.hypot(event.clientX - state.startX, event.clientY - state.startY) < 5) {
       setSelected([]); setSelectedEdge(null); setConnecting(null); setNodeMenu(null); setPanel(null);
     }
@@ -576,16 +624,26 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
         }
       }
     }
-    drag.current = null; setConnectionPoint(null);
+    drag.current = null; setSelectionBox(null); setConnectionPoint(null);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
   function cancelPointer() {
+    const state = drag.current;
+    drag.current = null; setSelectionBox(null);
+    if (state?.selection && state.selection.projectId === projectRef.current?.id) setSelected(state.selection.before);
+    const captured = new Set([...touchPoints.current.keys(), ...(state ? [state.pointerId] : [])]);
+    for (const id of captured) if (stage.current?.hasPointerCapture(id)) stage.current.releasePointerCapture(id);
     touchPoints.current.clear(); pinch.current = null; drag.current = null; setConnectionPoint(null); setConnecting(null);
   }
   function keyboard(event: KeyboardEvent<HTMLElement>) {
     const editing = (event.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]');
-    if (event.key === 'Escape') { setConnecting(null); setSelectedEdge(null); setNodeMenu(null); setPanel(null); drag.current = null; event.stopPropagation(); return; }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (projectRef.current) void persist(projectRef.current, assetsRef.current).catch(() => {}); return; }
+    if (event.key === 'Escape') { cancelPointer(); setSelectedEdge(null); setNodeMenu(null); setPanel(null); event.stopPropagation(); return; }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      finishRename();
+      if (projectRef.current) void persist(projectRef.current, assetsRef.current).catch(() => {});
+      return;
+    }
     if (editing || (event.target as HTMLElement).closest('.bc-floating-ui,.bc-project-menu,.bc-project-actions')) return;
     if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); removeSelection(); }
     if (event.code === 'Space' && !(event.target as HTMLElement).closest('button,a,[role=button]')) { event.preventDefault(); setSpaceHand(true); }
@@ -593,6 +651,43 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
       if (event.key.toLowerCase() === 'd') { event.preventDefault(); duplicateSelection(); }
       if (event.key.toLowerCase() === 'z') { event.preventDefault(); undo(); }
       if (event.key.toLowerCase() === 'g') { event.preventDefault(); try { commit(value => event.shiftKey ? ungroupNodes(value, selected) : groupNodes(value, selected)); } catch (error) { setMessage(errorMessage(error)); } }
+    }
+  }
+
+  function finishRename() {
+    if (titleDraft === null) return;
+    setTitleDraft(null);
+    const title = titleDraft.trim();
+    if (title && title !== projectRef.current?.title) commit(current => ({ ...current, title }));
+  }
+
+  async function goHome(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (busyRef.current) {
+      event.preventDefault();
+      setMessage('현재 작업 처리 후 홈으로 이동할 수 있어요.');
+      return;
+    }
+    finishRename();
+    const current = projectRef.current;
+    const media = assetsRef.current;
+    if (!current || (saveState === 'saved' && current === project && media === assets)) return;
+    event.preventDefault();
+    const href = event.currentTarget.href;
+    busyRef.current = 'project';
+    setBusy('project');
+    try {
+      await persist(current, media);
+      if (projectRef.current !== current || assetsRef.current !== media) return;
+      leavingForHome.current = true;
+      window.location.assign(href);
+    } catch {
+      leavingForHome.current = false;
+    } finally {
+      if (!leavingForHome.current) {
+        busyRef.current = null;
+        setBusy(null);
+      }
     }
   }
 
@@ -887,9 +982,18 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
 
   return <section className={`bottopia-canvas${busy === 'project' || busy === 'import' ? ' bc-project-loading' : ''}`} aria-busy={busy === 'project' || busy === 'import'} onPaste={event => { const files = Array.from(event.clipboardData.files); if (files.length) { event.preventDefault(); uploadTarget.current = null; uploadReferenceTarget.current = null; void addFiles(files); } }} onKeyDown={keyboard} onKeyUp={event => { if (event.code === 'Space') setSpaceHand(false); }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSpaceHand(false); }}>
     <header className="bc-project-bar">
-      <button className="bc-tools-back" onClick={onOpenTools ?? (() => togglePanel('tools'))}><span className="bc-brand-mark">B</span><span>창작도구</span><CanvasIcon name="chevron" width="12" height="12" /></button>
+      <a className="bc-home-link" href="/" aria-label="봇토피아 홈으로" title="홈으로" onClick={goHome}><span className="bc-brand-mark" aria-hidden="true">B</span></a>
+      <button className="bc-tools-back" type="button" onClick={onOpenTools ?? (() => togglePanel('tools'))}><span>창작도구</span><CanvasIcon name="chevron" width="12" height="12" /></button>
       <span className="bc-project-divider" />
-      <label className="bc-title-field"><span className="bc-sr-only">작업 이름</span><input value={project.title} maxLength={160} onChange={event => commit(value => ({ ...value, title: event.target.value }))} /></label>
+      <label className="bc-title-field" title="캔버스 이름 바꾸기">
+        <span className="bc-sr-only">캔버스 이름</span>
+        <input value={titleDraft ?? project.title} placeholder="이름 없는 캔버스" maxLength={160} disabled={busy === 'project' || busy === 'import'} onChange={event => setTitleDraft(event.target.value)} onBlur={finishRename} onKeyDown={event => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) { event.stopPropagation(); return; }
+          if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); }
+          if (event.key === 'Escape') { event.stopPropagation(); setTitleDraft(null); }
+        }} />
+        <CanvasIcon name="edit" width="13" height="13" />
+      </label>
       <span className={`bc-save-state ${saveState}`} role="status" title="이 브라우저에 저장됩니다. 다른 기기로 옮길 때는 작업 파일을 내려받으세요.">{saveLabel}</span>
       <div className="bc-project-actions"><label><span className="bc-sr-only">저장한 작업 선택</span><select value={projects.some(row => row.id === project.id) ? project.id : ''} disabled={!!busy} onChange={event => void switchProject(event.target.value)}>{!projects.some(row => row.id === project.id) && <option value="">현재 작업</option>}{projects.map(row => <option key={row.id} value={row.id}>{row.title || '이름 없는 작업'}</option>)}</select></label>
         <details className="bc-project-menu"><summary aria-label="작업 메뉴"><CanvasIcon name="more" /></summary><div><button onClick={() => void newProject()} disabled={!!busy}>새 캔버스</button><button onClick={() => void persist(project, assets).catch(() => {})} disabled={!!busy}>지금 저장</button><button onClick={() => void exportFile()} disabled={!!busy}>작업 파일 내려받기</button><button onClick={() => importInput.current?.click()} disabled={!!busy}>작업 파일 가져오기</button><button className="bc-danger" onClick={() => void removeProject()} disabled={!!busy || project.nodes.some(activeJob)}>이 기기의 작업 삭제</button></div></details>
@@ -899,7 +1003,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
     </header>
     <input ref={mediaInput} className="bc-file-input" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/ogg,audio/webm" multiple onChange={event => { void addFiles(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
     <input ref={importInput} className="bc-file-input" type="file" accept=".json,.bottopia.json" onChange={event => { void importFile(event.target.files?.[0]); event.target.value = ''; }} />
-    <div ref={stage} className={`bc-stage ${hand || spaceHand ? 'is-hand' : ''} ${connecting ? 'is-connecting' : ''}`} tabIndex={0} aria-label="노드 캔버스" onPointerDownCapture={captureTouch} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancelPointer} onDoubleClick={event => { if (!(event.target as HTMLElement).closest('.bc-node,.bc-floating-ui,.bc-group')) { const rect = event.currentTarget.getBoundingClientRect(); openNodeMenu({ x: event.clientX - rect.left, y: event.clientY - rect.top }); } }} onContextMenu={event => { if (!(event.target as HTMLElement).closest('.bc-node,.bc-floating-ui,input,textarea,video,audio')) { event.preventDefault(); if (drag.current?.kind === 'pan') drag.current = null; const rect = event.currentTarget.getBoundingClientRect(); openNodeMenu({ x: event.clientX - rect.left, y: event.clientY - rect.top }); } }} onDragOver={event => { if (event.dataTransfer.types.includes('Files') || (event.dataTransfer.types.some(type => ['text/uri-list', 'text/plain'].includes(type)) && !(event.target as Element).closest('input,textarea,[contenteditable=true]'))) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } }} onDrop={event => void dropMedia(event)}>
+    <div ref={stage} className={`bc-stage ${hand || spaceHand ? 'is-hand' : ''} ${connecting ? 'is-connecting' : ''}`} tabIndex={0} aria-label="노드 캔버스" onPointerDownCapture={captureTouch} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancelPointer} onLostPointerCapture={event => { if (drag.current?.pointerId === event.pointerId) cancelPointer(); }} onDoubleClick={event => { if (!(event.target as HTMLElement).closest('.bc-node,.bc-floating-ui,.bc-group')) { const rect = event.currentTarget.getBoundingClientRect(); openNodeMenu({ x: event.clientX - rect.left, y: event.clientY - rect.top }); } }} onContextMenu={event => { if (!(event.target as HTMLElement).closest('.bc-node,.bc-floating-ui,input,textarea,video,audio')) { event.preventDefault(); if (drag.current?.kind === 'pan') drag.current = null; const rect = event.currentTarget.getBoundingClientRect(); openNodeMenu({ x: event.clientX - rect.left, y: event.clientY - rect.top }); } }} onDragOver={event => { if (event.dataTransfer.types.includes('Files') || (event.dataTransfer.types.some(type => ['text/uri-list', 'text/plain'].includes(type)) && !(event.target as Element).closest('input,textarea,[contenteditable=true]'))) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } }} onDrop={event => void dropMedia(event)}>
       {!project.nodes.length && <div className="bc-empty"><span className="bc-empty-title">아이디어를 연결해보세요</span><p>아래 ＋에서 노드를 추가하거나 파일을 놓아주세요.</p><button onClick={starter}>텍스트 → 이미지 → 영상으로 시작 <CanvasIcon name="chevron" width="13" height="13" /></button></div>}
       <div className="bc-world" style={{ transform: `translate(${project.viewport.x}px,${project.viewport.y}px) scale(${project.viewport.zoom})` }}>
         <svg className="bc-edges" width="1" height="1" aria-label="노드 연결선">
@@ -930,6 +1034,8 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
         })}
       </div>
 
+      {selectionBox && <div className="bc-selection-box" aria-hidden="true" style={{ left: selectionBox.x, top: selectionBox.y, width: selectionBox.width, height: selectionBox.height }} />}
+
       {(selected.length > 0 || selectedEdge) && <div className="bc-contextbar bc-floating-ui" aria-label="선택 항목 도구" style={{ left: contextLeft, top: contextTop }}>{selected.length > 0 && <><span>{selected.length > 1 ? `${selected.length}개 선택` : TOOLS.find(tool => tool.kind === selectedNode?.kind)?.label}</span><button title="복제 · ⌘/Ctrl D" aria-label="선택 노드 복제" onClick={duplicateSelection}><CanvasIcon name="duplicate" width="15" height="15" /></button>{selected.length > 1 && <button title="그룹 만들기" aria-label="선택 노드 그룹 만들기" onClick={() => { try { commit(value => groupNodes(value, selected)); } catch (error) { setMessage(errorMessage(error)); } }}><CanvasIcon name="group" width="15" height="15" /></button>}{selected.some(id => nodeMap.get(id)?.groupId) && <button onClick={() => commit(value => ungroupNodes(value, selected))} title="그룹 해제">해제</button>}{selectedAsset && <button title="선택 미디어 내려받기" aria-label="선택 미디어 내려받기" onClick={() => void downloadAsset(selectedAsset)}><CanvasIcon name="download" width="15" height="15" /></button>}</>}<button className="bc-danger" title="선택 항목 삭제" aria-label="선택 항목 삭제" onClick={removeSelection}><CanvasIcon name="trash" width="15" height="15" /></button></div>}
 
       {selectedNode && !connectionPoint && <div ref={composer} className="bc-composer bc-floating-ui" aria-label="선택한 노드 설정" style={{ width: composerWidth, left: composerLeft, top: composerTop }}>
@@ -958,7 +1064,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
       {nodeMenu && <div className="bc-add-menu bc-floating-ui" role="menu" aria-label={menuSource ? '연결할 노드 추가' : '노드 추가'} style={{ left: Math.max(8, Math.min(stageSize.width - 238, nodeMenu.x)), top: Math.max(8, Math.min(stageSize.height - 326, nodeMenu.y)) }}><div className="bc-popup-heading"><span>{menuSource ? '이어서 만들기' : '노드 추가'}</span><button aria-label="노드 추가 메뉴 닫기" onClick={() => { setNodeMenu(null); setConnecting(null); }}><CanvasIcon name="close" width="13" height="13" /></button></div>{TOOLS.filter(tool => !menuSource || canConnect(menuSource.kind, tool.kind)).map(tool => <button key={tool.kind} role="menuitem" onClick={() => createFromMenu(tool.kind)}><CanvasIcon name={tool.kind} /><span>{tool.label}</span><CanvasIcon name="add" width="13" height="13" /></button>)}{!menuSource && <><hr /><button role="menuitem" disabled={!!busy} onClick={() => { setNodeMenu(null); openUpload(); }}><CanvasIcon name="upload" /><span>미디어 업로드</span></button></>}<small>{menuSource ? '새 노드가 자동으로 연결됩니다' : '빈 공간을 두 번 눌러도 추가할 수 있어요'}</small></div>}
 
       {panel && <section className={`bc-popup bc-floating-ui bc-popup-${panel}`} aria-label={panel === 'history' ? '이 작업의 미디어 기록' : panel === 'tools' ? '캔버스 도구' : panel === 'view' ? '보기 설정' : panel === 'shortcuts' ? '단축키' : '캔버스 가이드'}><div className="bc-popup-heading"><strong>{panel === 'history' ? '이 작업의 미디어' : panel === 'tools' ? '캔버스 도구' : panel === 'view' ? '보기' : panel === 'shortcuts' ? '단축키' : '캔버스 사용법'}</strong><button aria-label="패널 닫기" onClick={() => setPanel(null)}><CanvasIcon name="close" width="14" height="14" /></button></div>
-        {panel === 'view' ? <><div className="bc-zoom-row"><button aria-label="축소" onClick={() => zoomAt(1 / 1.2)}>−</button><span>{Math.round(project.viewport.zoom * 100)}%</span><button aria-label="확대" onClick={() => zoomAt(1.2)}>＋</button></div><button onClick={() => zoomAt(1 / project.viewport.zoom)}>100%로 보기</button><button onClick={fitAll}>전체 노드 맞추기</button></> : panel === 'history' ? <>{assets.length ? <div className="bc-history-grid">{assets.map(asset => <button key={asset.id} title={`${asset.name} · 클릭하여 노드로 추가`} onClick={() => { const node = { ...createNode(asset.kind, screenToWorld({ x: stageSize.width / 2, y: stageSize.height / 2 }, project.viewport).x, screenToWorld({ x: stageSize.width / 2, y: stageSize.height / 2 }, project.viewport).y), title: asset.name.slice(0, 100), assetIds: [asset.id], selectedAssetId: asset.id }; if (project.nodes.length >= MAX_NODES) { setMessage(`노드는 최대 ${MAX_NODES}개까지 추가할 수 있습니다.`); return; } commit(value => ({ ...value, nodes: [...value.nodes, node] })); setSelected([node.id]); setPanel(null); }}>{asset.kind === 'image' ? <MediaPreview asset={asset} /> : <CanvasIcon name={asset.kind} width="28" height="28" />}<span>{asset.name}</span></button>)}</div> : <p>추가하거나 생성한 미디어가 여기에 모입니다.</p>}<small>이 기기에 저장한 현재 작업의 파일입니다. 선택하면 새 노드로 추가합니다.</small></> : panel === 'tools' ? <><button onClick={undo} disabled={!undoStack.current.length || !!busy || project.nodes.some(activeJob)}><CanvasIcon name="undo" />실행 취소</button><button onClick={arrangeNodes} disabled={!project.nodes.length}><CanvasIcon name="arrange" />노드 정리</button><button onClick={() => { setPanel(null); openUpload(); }} disabled={!!busy}><CanvasIcon name="upload" />미디어 업로드</button><button onClick={() => void exportFile()} disabled={!!busy}><CanvasIcon name="download" />작업 파일 내려받기</button><button onClick={() => importInput.current?.click()} disabled={!!busy}>작업 파일 가져오기</button><button onClick={() => void newProject()} disabled={!!busy}>새 캔버스</button></> : panel === 'shortcuts' ? <dl className="bc-shortcuts"><div><dt>화면 이동</dt><dd>Space + 드래그</dd></div><div><dt>확대 · 축소</dt><dd>⌘/Ctrl + 스크롤</dd></div><div><dt>여러 노드 선택</dt><dd>Shift + 클릭</dd></div><div><dt>복제</dt><dd>⌘/Ctrl D</dd></div><div><dt>실행 취소</dt><dd>⌘/Ctrl Z</dd></div><div><dt>그룹 · 해제</dt><dd>⌘/Ctrl G · + Shift</dd></div><div><dt>저장</dt><dd>⌘/Ctrl S</dd></div><div><dt>삭제 · 연결 취소</dt><dd>Delete · Esc</dd></div></dl> : <ol className="bc-guide"><li><strong>노드를 추가하세요</strong><p>하단 ＋에서 텍스트, 이미지, 영상, 오디오, 스크립트를 선택하세요. 파일을 끌어 넣거나 붙여넣을 수도 있어요.</p></li><li><strong>아이디어와 참조를 연결하세요</strong><p>오른쪽 ＋를 다음 노드의 왼쪽 ＋까지 끌어주세요. 빈 공간에 놓으면 연결할 노드를 바로 만들 수 있어요.</p></li><li><strong>선택한 노드 아래에서 완성하세요</strong><p>프롬프트와 모델을 확인하고 ↑를 누르면 한 개를 생성합니다. 유료 요청은 생성 버튼을 누를 때만 전송돼요.</p></li><li><strong>작업을 보관하세요</strong><p>기기에 자동 저장됩니다. 다른 기기로 옮기기 전에는 작업 메뉴에서 파일을 내려받으세요.</p></li></ol>}
+        {panel === 'view' ? <><div className="bc-zoom-row"><button aria-label="축소" onClick={() => zoomAt(1 / 1.2)}>−</button><span>{Math.round(project.viewport.zoom * 100)}%</span><button aria-label="확대" onClick={() => zoomAt(1.2)}>＋</button></div><button onClick={() => zoomAt(1 / project.viewport.zoom)}>100%로 보기</button><button onClick={fitAll}>전체 노드 맞추기</button></> : panel === 'history' ? <>{assets.length ? <div className="bc-history-grid">{assets.map(asset => <button key={asset.id} title={`${asset.name} · 클릭하여 노드로 추가`} onClick={() => { const node = { ...createNode(asset.kind, screenToWorld({ x: stageSize.width / 2, y: stageSize.height / 2 }, project.viewport).x, screenToWorld({ x: stageSize.width / 2, y: stageSize.height / 2 }, project.viewport).y), title: asset.name.slice(0, 100), assetIds: [asset.id], selectedAssetId: asset.id }; if (project.nodes.length >= MAX_NODES) { setMessage(`노드는 최대 ${MAX_NODES}개까지 추가할 수 있습니다.`); return; } commit(value => ({ ...value, nodes: [...value.nodes, node] })); setSelected([node.id]); setPanel(null); }}>{asset.kind === 'image' ? <MediaPreview asset={asset} /> : <CanvasIcon name={asset.kind} width="28" height="28" />}<span>{asset.name}</span></button>)}</div> : <p>추가하거나 생성한 미디어가 여기에 모입니다.</p>}<small>이 기기에 저장한 현재 작업의 파일입니다. 선택하면 새 노드로 추가합니다.</small></> : panel === 'tools' ? <><button onClick={undo} disabled={!undoStack.current.length || !!busy || project.nodes.some(activeJob)}><CanvasIcon name="undo" />실행 취소</button><button onClick={arrangeNodes} disabled={!project.nodes.length}><CanvasIcon name="arrange" />노드 정리</button><button onClick={() => { setPanel(null); openUpload(); }} disabled={!!busy}><CanvasIcon name="upload" />미디어 업로드</button><button onClick={() => void exportFile()} disabled={!!busy}><CanvasIcon name="download" />작업 파일 내려받기</button><button onClick={() => importInput.current?.click()} disabled={!!busy}>작업 파일 가져오기</button><button onClick={() => void newProject()} disabled={!!busy}>새 캔버스</button></> : panel === 'shortcuts' ? <dl className="bc-shortcuts"><div><dt>화면 이동</dt><dd>Space + 드래그</dd></div><div><dt>확대 · 축소</dt><dd>⌘/Ctrl + 스크롤</dd></div><div><dt>여러 노드 선택</dt><dd>바탕 드래그 · Shift + 클릭</dd></div><div><dt>복제</dt><dd>⌘/Ctrl D</dd></div><div><dt>실행 취소</dt><dd>⌘/Ctrl Z</dd></div><div><dt>그룹 · 해제</dt><dd>⌘/Ctrl G · + Shift</dd></div><div><dt>저장</dt><dd>⌘/Ctrl S</dd></div><div><dt>삭제 · 연결 취소</dt><dd>Delete · Esc</dd></div></dl> : <ol className="bc-guide"><li><strong>노드를 추가하세요</strong><p>하단 ＋에서 텍스트, 이미지, 영상, 오디오, 스크립트를 선택하세요. 파일을 끌어 넣거나 붙여넣을 수도 있어요.</p></li><li><strong>아이디어와 참조를 연결하세요</strong><p>오른쪽 ＋를 다음 노드의 왼쪽 ＋까지 끌어주세요. 빈 공간에 놓으면 연결할 노드를 바로 만들 수 있어요.</p></li><li><strong>선택한 노드 아래에서 완성하세요</strong><p>프롬프트와 모델을 확인하고 ↑를 누르면 한 개를 생성합니다. 유료 요청은 생성 버튼을 누를 때만 전송돼요.</p></li><li><strong>작업을 보관하세요</strong><p>기기에 자동 저장됩니다. 다른 기기로 옮기기 전에는 작업 메뉴에서 파일을 내려받으세요.</p></li></ol>}
       </section>}
 
       {showMinimap && <div className="bc-minimap bc-floating-ui"><CanvasMinimap project={project} width={stageSize.width} height={stageSize.height} onNavigate={world => commit(value => ({ ...value, viewport: { ...value.viewport, x: stageSize.width / 2 - world.x * value.viewport.zoom, y: stageSize.height / 2 - world.y * value.viewport.zoom } }), false)} /></div>}
