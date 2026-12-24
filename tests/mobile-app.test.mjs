@@ -28,11 +28,13 @@ test('mobile navigation has touch targets, safe-area clearance and active-page s
   assert.match(css,/font-size:16px/);
 });
 
-test('install prompt is progressive, dismissible, localized and hidden in standalone mode', () => {
+test('mobile navigation keeps secondary links and offline support without install UI', () => {
   const ui=read('app/components/MobileApp.tsx');
-  assert.match(ui,/beforeinstallprompt/); assert.match(ui,/appinstalled/);
-  assert.match(ui,/!standalone &&/); assert.match(ui,/await install.prompt\(\)/);
-  assert.match(ui,/Safari/); assert.match(ui,/setHelp\(false\)/);
+  assert.doesNotMatch(ui,/beforeinstallprompt|requestInstall|mobile-install-help|앱 설치|Install app|安装应用|アプリ追加/);
+  for (const path of ['resources','fun','creators','about']) assert.ok(ui.includes(`href="/${path}"`));
+  assert.match(ui,/serviceWorker\.register\('\/sw\.js'/);
+  assert.match(ui,/offline && <p className="app-network-notice"/);
+  assert.match(read('app/tools/canvas/canvas-shell.css'),/body:has\(\.creative-tools\.is-canvas-tool\).*\.mobile-extra-links.*display:none/);
   for (const locale of ['ko','en','zh','ja']) assert.match(ui,new RegExp(`${locale}: \\{`));
 });
 
