@@ -1,0 +1,412 @@
+/* Canvas. Keep all socket coordinates and pointer targets in the graph's own space. */
+body[data-page=canvas] .bgx {
+  --bgx-accent:#d6ff63; --bgx-line:#36383e; --bgx-dim:#b0b5bf; --sun:#d6ff63;
+  background-color:#111214;
+  background-image:radial-gradient(circle,#34373c .82px,transparent 1px);
+}
+.bgx .bgx-tools,.bgx .bgx-panel,.bgx .bgx-status {
+  background:#1b1c20f5; border:1px solid #ffffff1b; border-radius:13px;
+  box-shadow:0 1px 2px #0003,0 7px 21px #0003; color:#d3d7df;
+}
+.bgx .bgx-panel:not(.bgx-menu-enlarge) {background:#1d1e22;box-shadow:0 10px 45px #0007}
+.bgx .bgx-panel.bgx-menu-enlarge{box-shadow:0 0 0 150vmax #08090bd9,0 16px 40px #0009}
+.bgx .bgx-tools button:is([aria-pressed=true],[aria-expanded=true]),
+.bgx .bgx-panel button[aria-pressed=true]{color:#d6ff63;background:#d6ff6322}
+.bgx .bgx-tools .bgx-volatile[data-bgx=save] {color:#ffb39c}
+.bgx .bgx-project input{font-weight:560;letter-spacing:-.02em}
+.bgx .bgx-project button[data-bgx=save]:not(.bgx-volatile){color:#adb4be; font-size:12px}
+.bgx .bgx-project button[data-bgx=save] svg{color:#d6ff63}
+.bgx .bgx-project input:focus{border-color:#d6ff63;outline:0}
+.bgx .bgx-top .bgx-tools button{font-weight:540}
+.bgx .bgx-tools button:not(:disabled):hover,.bgx .bgx-panel button:hover{background:#ffffff10;color:#fff}
+.bgx .bgx-node {
+  border-radius:16px; border:1px solid #393b42; background:#1b1c20;
+  box-shadow:0 10px 30px #0003,0 1px 4px #0002; transition:border-color .16s;
+}
+.bgx .bgx-node.bgx-selected {border-color:#d6ff63; box-shadow:0 0 0 3px #d6ff6321,0 10px 30px #0003}
+.bgx .bgx-node .bgx-head>svg {color:#d6ff63}
+.bgx .bgx-node.bgx-prompt .bgx-head>svg {color:#c2b2ff}
+.bgx .bgx-head strong{font-weight:590;letter-spacing:-.025em}
+.bgx .bgx-head .bgx-change,.bgx .bgx-head .p9-meter button.p9-expand{background:#292b30;color:#dee0e6;border-radius:8px}
+.bgx .bgx-head .bgx-change:hover,.bgx .bgx-head .p9-meter button.p9-expand:hover{background:#363942;color:white}
+.bgx .bgx-head .p9-count{color:#a2a7b0;font-size:12px}
+.bgx .bgx-head button[data-bgx=remove],.bgx .bgx-row button[data-bgx=unplug]{color:#8a919d}
+.bgx .bgx-head button[data-bgx=remove]:hover,.bgx .bgx-row button[data-bgx=unplug]:hover{color:#ffada6}
+.bgx .bgx-preview span {background:linear-gradient(transparent,#000b);padding:32px 14px 12px}
+.bgx .bgx-text{background:#121316;border:1px solid #30333a}
+.bgx .bgx-text textarea {font-size:15px;line-height:1.55;color:#e8ebf1}
+.bgx .bgx-text:focus-within{border-color:#d6ff63}
+.bgx .bgx-text .bgx-titles{border-color:#27292e}
+.bgx .bgx-text .bgx-titles input {background:#212327; color:#e3e7ee; border-radius:6px}
+.bgx .bgx-text .bgx-titles input::placeholder{color:#959ba6}
+.bgx .bgx-line {stroke:#d6ff63;stroke-width:2.3}
+.bgx .bgx-wires [data-bgx-kind=prompt] .bgx-line {stroke:#b8a4ef}
+.bgx button.bgx-port {--bgx-hue:#d6ff63}
+.bgx button.bgx-port[data-bgx-kind=prompt] {--bgx-hue:#c3b2f9}
+.bgx .bgx-port i{width:12px;height:12px;box-shadow:0 0 0 3px #111214}
+.bgx .bgx-mode{background:#111215;gap:4px}
+.bgx .bgx-mode button{font-weight:500}
+.bgx .bgx-mode button[aria-pressed=true]{background:#292c33;box-shadow:0 1px 3px #0002;color:#fff}
+.bgx .bgx-mode button[aria-pressed=true] svg{color:#d6ff63}
+.bgx .bgx-mode select{background:#212327}
+.bgx .sv-controls .sv-pick,.bgx .sv-controls select,.bgx .sv-controls .sv-time{background:#25272c;border:1px solid #ffffff0c}
+.bgx .sv-controls .sv-pick b{font-weight:560}
+.bgx .sv-controls .sv-pick:hover,.bgx .sv-controls select:hover {border-color:#d6ff638c}
+.bgx .sv-time input{accent-color:#d6ff63}
+.bgx .sv-time output{font-weight:560}
+.bgx .bgx-row b{color:#a9afb9; font-weight:400}
+.bgx .bgx-row span{font-weight:530}
+.bgx .bgx-comps button {background:#111215; border-width:1.5px; border-radius:10px}
+.bgx .bgx-comps button span {background:#27292e; color:#c6cbd5;font-weight:530}
+.bgx .bgx-comps button[aria-pressed=true] {border-color:#d6ff63}
+.bgx .bgx-comps button[aria-pressed=true] span {color:#def996;background:#364127}
+.bgx .bgx-hint{color:#aab0bb}
+.bgx button[data-bgx=send],.bgx .bgx-menu-enlarge button[data-bgx=detail-send]{
+  border-radius:10px; background:#d6ff63; color:#0b1424; font-size:15px; font-weight:670;
+}
+.bgx button[data-bgx=send]:hover,.bgx .bgx-menu-enlarge button[data-bgx=detail-send]:hover{background:#d6ff63;color:#08111e}
+.bgx.bgx-compact .bgx-node .bgx-head{gap:6px}
+.bgx.bgx-compact .bgx-comps button span{font-size:12px}
+.bgx.bgx-compact .bgx-mode select{font-size:13px}
+.bgx.bgx-compact .bgx-node .bgx-hint{font-size:12px}
+.bgx.bgx-compact button[data-bgx=send]{font-size:14px}
+
+/* Keep each port clear of its disconnect button at the default phone zoom. */
+.bgx .bgx-project button[data-bgx=save]{min-width:28px}
+.bgx .bgx-row .bgx-port {height:30px}
+.bgx.bgx-compact .bgx-row {height:31px;padding-right:10px}
+.bgx.bgx-compact .bgx-row .bgx-port {height:31px}
+.bgx.bgx-compact .bgx-row button[data-bgx=unplug]{width:32px;height:31px}
+
+/* Boto. Retain the three silhouettes. The dark outline belongs to the face, not its button. */
+.sv-face>path{fill:#10141e;stroke:#d6ff63;stroke-width:4;stroke-linejoin:round;filter:drop-shadow(0 0 5px #d6ff63b8)}
+.sv-face>path[fill="#acb6ff"]{stroke:#c5abff;filter:drop-shadow(0 0 5px #aa8dffb3)}
+.sv-face>path[fill="#ebf1ef"]{stroke:#e7f3ff;filter:drop-shadow(0 0 5px #ace1ff99)}
+.sv-face .sv-eyes{fill:#f1f7ff;filter:drop-shadow(0 0 4px #b8deffbf)}
+#assistant,#pop.sv-looks,#pop.h9-dialog,.p9-editor {--sun:#d6ff63;--lime:#d6ff63;background:#191a1e;color:#f1f3f8}
+#assistant{border-color:#ffffff13}
+#assistant .ag-bar{padding:16px 15px 11px 17px;gap:7px}
+#assistant .ag-bar .ag-logo .sv-face{width:29px;height:29px}
+#assistant .ag-bar b{font-weight:630}
+#assistant .ag-bar>span {color:#a6acb7;font-weight:440}
+#assistant .ag-bar .c6-icon{color:#bbc0ca}
+#assistant .ag-place{padding:0 20px 15px;color:#b6bcc7;border-color:#ffffff10}
+#assistant .ag-place svg{color:#9fa9ba}
+#assistant .ag-stream{display:flex;flex-direction:column;padding:18px}
+#assistant .ag-stream>*{flex-shrink:0}
+#assistant .sv-welcome{text-align:center; margin-top:auto;padding:12px 0 22px}
+#assistant .sv-welcome .sv-hero{display:inline-flex;margin-bottom:16px;filter:drop-shadow(0 0 15px #d6ff6347)}
+#assistant .sv-welcome .sv-hero .sv-face{width:52px;height:52px}
+#assistant .sv-welcome h2{font-weight:590;font-size:21px;letter-spacing:-.03em}
+#assistant .sv-welcome p{font-weight:430;color:#b5bac4}
+#assistant .sv-ideas{margin:0 0 auto;gap:7px;padding-bottom:10px;border:0}
+#assistant .sv-ideas button,#assistant .sv-ideas button+button{
+  background:#23252a;border:1px solid #ffffff07; border-radius:12px;
+  min-height:47px; font-weight:490;padding:10px 13px;
+}
+#assistant .sv-ideas button span svg{color:#def996}
+#assistant .sv-ideas button>svg{color:#a6acb8}
+#assistant .sv-ideas button:hover{background:#2c3037;border-color:#ffffff14;color:#fff}
+#assistant .ag-compose{padding:8px 16px max(15px,env(safe-area-inset-bottom))}
+#assistant .ag-compose>div,.h9-dialog .h9-compose{
+  background:#26282d; border:1px solid #ffffff10; border-radius:16px; padding:13px;
+}
+#assistant .ag-compose>div:focus-within,.h9-dialog .h9-compose:focus-within{outline:0;border-color:#d6ff63}
+#assistant .ag-compose .ag-send,.h9-dialog .h9-compose button {color:#0f1827;background:#d6ff63;border-radius:50%}
+#assistant .ag-compose .ag-send:disabled{color:#9ca3af;background:#393c43}
+#assistant .ag-compose textarea,.h9-dialog .h9-compose textarea{min-width:0;color:#f5f7fa}
+#assistant .ag-compose textarea::placeholder,.h9-dialog .h9-compose textarea::placeholder{color:#a0a6b2}
+#assistant .ag-compose .p9-meter{padding:0 3px}
+#assistant .ag-compose small{color:#a7acb7;font-size:12px}
+#assistant .ag-stream .ag-user{background:#364127;color:#e8f0ff;border-radius:15px 15px 4px 15px}
+#assistant .ag-reply .ag-prompt{background:#22252a;border-radius:0 10px 10px 0}
+#assistant .ag-diff b{color:#def996;font-weight:600}
+#assistant .ag-ops button.ag-apply,.p9-editor footer button.p9-apply,#h9-answer button#h9-use{background:#d6ff63;color:#0f1726;font-weight:650}
+#assistant .ag-ops button.ag-apply:hover,.p9-editor footer button.p9-apply:hover,#h9-answer button#h9-use:hover{background:#d6ff63}
+.p9-editor textarea:focus{border-color:#d6ff63}
+.p9-editor .p9-msg{color:#def996}
+#pop.h9-dialog .h9-questions button{background:#26282d;color:#e4e7ee;border-radius:10px;min-height:46px;padding:8px}
+#pop.h9-dialog .h9-questions button[aria-pressed=true]{background:#364127;color:#def996}
+#pop.h9-dialog .h9-questions button:hover{box-shadow:inset 0 0 0 1px #d6ff6380}
+.h9-dialog #h9-answer:not(:empty){border:0;border-radius:12px;background:#121316;padding:16px;margin:16px 0}
+.h9-dialog #h9-answer:empty{display:none}
+.h9-dialog #h9-answer input{background:#25272c;border-color:#ffffff12;color:#fff;font-size:16px}
+.h9-dialog #h9-answer input:focus{border-color:#d6ff63}
+.h9-dialog #h9-answer h3{color:#def996}
+.h9-dialog .h9-helper>small{margin-top:7px}
+@media(min-width:1190px){
+ body[data-page=canvas].with-agent{background:#111214}
+ body[data-page=canvas] #assistant{right:13px;bottom:13px;top:calc(var(--top) + 13px);width:calc(var(--ag) - 13px);border:1px solid #ffffff12;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px #0003}
+}
+@media(max-width:360px),(min-width:1190px) and (max-width:1300px){
+ #assistant .ag-bar{padding:10px;gap:3px} #assistant .ag-bar>span{font-size:12px}
+ #assistant .ag-stream{padding-inline:13px}#assistant .ag-compose{padding-inline:12px}
+}
+@media(max-height:760px){
+ #assistant .ag-bar{padding-block:9px 6px}
+ #assistant .ag-place{padding-bottom:10px}
+ #assistant .ag-stream{padding-block:10px}
+ #assistant .sv-welcome{padding:4px 0 12px}
+ #assistant .sv-welcome .sv-hero{display:none}
+ #assistant .sv-ideas button,#assistant .sv-ideas button+button{min-height:40px;padding-block:7px}
+ #assistant .ag-compose{padding-block:6px 10px}
+}
+@media(max-height:500px){
+ #assistant .ag-compose>div{padding:7px 10px}
+ #assistant .ag-stream{padding-block:6px}
+}
+
+/* Ad variations. Keep all exported canvas pixels separate from workspace styling. */
+html:has(body[data-page=batch]),body[data-page=batch],body[data-page=batch] #app {
+  color-scheme:dark; background:#111214; color:#f3f5f7
+}
+body[data-page=batch] .bm {
+  --ink:#f3f5f8;--paper:#111214;--rule:#ffffff14;--accent:#d6ff63;--lime:#d6ff63;
+  --dock:var(--top);font-weight:440;letter-spacing:-.015em
+}
+.bm .bm-top{border-color:var(--rule)}
+.bm h1{font-weight:600;font-size:clamp(24px,2.15vw,36px);letter-spacing:-.04em}
+.bm .bm-top button,.bm .bm-foot button,.bm .bm-photo button,.bm .bm-logo-row button{font-weight:510; color:#d8dce3}
+.bm .bm-save,.bm .bm-photo .bm-photo-btn{background:#25272c;border:1px solid #ffffff09;border-radius:10px}
+.bm .bm-top button:hover,.bm .bm-foot button:hover,.bm .bm-logo-row button:hover,.bm .bm-photo button:hover,.bm .bm-dialog button:hover{color:#def996}
+.bm button:focus-visible,.bm .bm-controls :is(input,select):focus{outline:2px solid #d6ff63;outline-offset:2px}
+.bm .bm-selected{font-weight:580;letter-spacing:-.018em}
+.bm .bm-switch{background:#1b1d21;border:1px solid #ffffff07; border-radius:11px}
+.bm .bm-switch button{color:#aeb4c0; font-weight:500}
+.bm .bm-switch button[aria-pressed=true]{color:#f7f9fc;background:#30333b; box-shadow:none}
+.bm .bm-switch button:not([aria-pressed=true]):hover{color:white}
+.bm .bm-main,.bm .bm-preview{background:#1a1b1f;border-radius:12px}
+.bm .bm-main{background-image:radial-gradient(circle,#34373e .9px,transparent 1px);background-size:18px 18px;box-shadow:inset 0 0 0 1px #ffffff0c}
+.bm .bm-main canvas {border-radius:11px}
+.bm .bm-preview b{font-size:12px;font-weight:600;border-radius:6px}
+.bm .bm-preview[aria-pressed=true],.bm .bm-samples [aria-pressed=true] img{outline-color:#d6ff63}
+.bm .bm-preview[aria-pressed=true] b{color:#0d1423;background:#d6ff63}
+.bm .bm-preview[aria-pressed=false]:hover{outline:1px solid #ccd9ea;outline-offset:3px}
+.bm .bm-main i{background:#13151bc4}
+.bm .bm-controls label span{font-weight:500;color:#c9cdd6;letter-spacing:-.016em}
+.bm .bm-controls h2,.bm .bm-lines label span,.bm .bm-dialog h2{font-size:18px;font-weight:590;letter-spacing:-.025em;color:#f4f6fa}
+.bm .bm-controls :is(input,select){color:white;background:#23252a;border:1px solid #ffffff0d;border-radius:10px;font-weight:460}
+.bm .bm-controls input::placeholder{color:#afb3bc}
+.bm .bm-controls :is(input,select):hover{border-color:#ffffff29}
+.bm .bm-controls .bm-lines input{font-weight:540;letter-spacing:-.023em}
+.bm .bm-details .bm-row button,.bm .bm-photo button:not(.bm-photo-btn),.bm .bm-logo-row [data-batch=noLogo]{color:#c1c8d4;font-weight:490}
+.bm .bm-details .bm-row button:hover,.bm .bm-photo button:not(.bm-photo-btn):hover{color:#def996}
+.bm .bm-foot,.bm .bm-controls p,.bm .bm-logo-row small,.bm .bm-dialog p,.bm .bm-record small{color:#aeb3bd}
+.bm .bm-logo-row{font-weight:520}
+.bm .bm-controls p.bm-notice{color:#def996}
+.bm .bm-controls .bm-buttons button{color:#ecedf0;border:1px solid #ffffff14;background:#282a30;border-radius:11px;font-weight:570;font-size:16px}
+.bm .bm-controls .bm-buttons button:hover{background:#32353c}
+.bm .bm-dialog button.bm-next,.bm .bm-controls .bm-buttons button.bm-next{background:#d6ff63;border-color:transparent;color:#151b09;font-weight:640}
+.bm .bm-dialog button.bm-next:hover,.bm .bm-controls .bm-buttons button.bm-next:hover{background:#d6ff63;color:#081121}
+.bm .bm-dialog{background:#1a1b20;color:var(--ink);border:1px solid #ffffff12;box-shadow:0 20px 75px #0006}
+.bm .bm-dialog::backdrop{background:#08090cca}
+.bm .bm-dialog button{font-weight:530}
+.bm .bm-dialog button[aria-pressed=true]{color:#def996}
+.bm .bm-record button:last-child{color:#aeb6c2}
+.bm .bm-record button:last-child:hover{color:#ffaba7}
+@media(min-width:995px){
+ .bm .bm-controls{padding:clamp(18px,1.7vw,30px);background:#191a1e;border:1px solid #ffffff0c;border-radius:18px}
+ .bm .bm-controls :is(input,select){background:#25272c}
+ .bm .bm-top{padding-bottom:19px}
+ .bm .bm-gallery{grid-template-columns:minmax(76px,16%) minmax(0,1fr);gap:20px}
+ .bm .bm-grid{gap:clamp(36px,4.2vw,68px)}
+}
+@media(max-width:1130px){
+ .bm .bm-controls .bm-buttons button{font-size:15px}
+ .bm .bm-controls .bm-photo .bm-photo-btn{font-size:14px;padding-inline:10px}
+}
+@media(max-width:800px){
+ .bm .bm-controls h2,.bm .bm-lines label span{font-size:16px}
+ .bm .bm-controls input,.bm .bm-controls select{border-radius:9px}
+ .bm .bm-guide,.bm .bm-warning,.bm .bm-legal{font-size:13px}
+ .bm .bm-end{padding-top:10px}
+}
+@media(max-width:390px){
+ .bm .bm-controls .bm-buttons button,.bm .bm-controls .bm-photo .bm-photo-btn{font-size:14px}
+ .bm .bm-dialog .bm-row{gap:2px}
+}
+@media(max-width:350px){
+ .bm .bm-controls .bm-buttons button,.bm .bm-controls .bm-photo .bm-photo-btn{font-size:13px}
+ .bm .bm-top button{font-size:13px}
+ .bm .bm-switch button{font-size:12px;padding-inline:6px}
+}
+/* On a short phone, pinning both the preview and the action row can hide a form field. */
+@media(max-height:970px) and (max-width:800px){
+ .bm .bm-stage{position:static}
+ .bm .bm-controls :is(input,select),.bm .bm-photo button{scroll-margin-top:16px;scroll-margin-bottom:86px}
+}
+@media(max-height:480px){.bm .bm-end{position:static}}
+:is(.bm,.bgx,#assistant,.p9-editor,.h9-dialog) ::selection{background:#d6ff63;color:#0e1626}
+body[data-page=canvas] #pop.sv-modal{--sun:#d6ff63;--lime:#d6ff63}
+body[data-page=canvas] #pop.sv-modal .sv-filters button[aria-pressed=true]{background:#d6ff6316;color:#def996;border-color:#d6ff6369}
+body[data-page=canvas] #pop.sv-modal .sv-tools label:focus-within{border-color:#d6ff63}
+body[data-page=canvas] #pop.sv-modal .sv-foot button:not(:disabled){color:#151b09;background:#d6ff63}
+@media(prefers-reduced-motion:reduce){
+ .bgx .bgx-node,.bgx .bgx-port i,#assistant .sv-ideas button{transition:none}
+}
+
+
+/* Infinite canvas. All editing tools use screen coordinates, while cards,
+   handles and links share one board transform. */
+body[data-page=canvas] .bgx {
+  --bgx-accent:#d6ff63;--bgx-line:#383b41;--bgx-dim:#b2b7bf;
+  --bgx-padding:16px;--bgx-touch:36px;
+  background-color:#101113;
+  background-image:radial-gradient(circle,#34373d .84px,transparent 1.04px);
+  -webkit-touch-callout:none;
+}
+.bgx input,.bgx textarea { -webkit-touch-callout:default }
+.bgx .bgx-node {
+  background:#1b1c1f;border:1px solid #3a3d43;border-radius:15px;
+  box-shadow:0 2px 4px #0002,0 8px 24px #0002;
+}
+.bgx .bgx-node.bgx-selected {
+  border-color:var(--bgx-accent);box-shadow:0 0 0 1px var(--bgx-accent),0 8px 18px #0002;
+}
+.bgx .bgx-node .bgx-head>svg {color:#d5d9e1}
+.bgx .bgx-node.bgx-ref .bgx-head>svg {color:var(--bgx-accent)}
+.bgx .bgx-node.bgx-prompt .bgx-head>svg {color:#b1c5e7}
+.bgx .bgx-wires [data-bgx-kind=prompt] .bgx-line {stroke:#a7bcd9}
+.bgx .bgx-wires .bgx-line {stroke-width:2}
+.bgx button.bgx-port[data-bgx-kind=prompt] {--bgx-hue:#b3c8e8}
+.bgx .bgx-head strong {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-weight:590;
+  font-size:15px;letter-spacing:-.015em
+}
+.bgx .bgx-node .bgx-head {height:48px;gap:8px}
+.bgx .bgx-head button[data-bgx=menu] {width:31px;height:32px;margin-right:-5px;color:#b9bec7;flex:none}
+.bgx .bgx-head button[data-bgx=menu]:is(:hover,[aria-expanded=true]){color:white;background:#323439}
+.bgx .bgx-head .bgx-change,.bgx .bgx-head .p9-meter button.p9-expand{background:#ffffff09;color:#d5dae2}
+.bgx .bgx-head .bgx-change {padding:7px 8px;font-size:12px}
+.bgx .bgx-head .p9-meter {flex:none}
+.bgx .bgx-project input{font-size:14px;font-weight:550;width:clamp(140px,16vw,204px)}
+.bgx .bgx-tools {padding:4px;border-color:#ffffff1b;border-radius:12px;box-shadow:0 2px 8px #0002}
+.bgx .bgx-tools button {font-size:13px;letter-spacing:-.01em}
+.bgx .bgx-view button[data-bgx=arrange] {width:auto;padding:0 9px;font-weight:520}
+.bgx .bgx-edit {position:absolute;left:50%;transform:translateX(-50%)}
+.bgx .bgx-tools button[data-bgx=add] {background:#d6ff63;color:#171a0f;padding:0 12px 0 9px;gap:4px;font-size:13px;font-weight:640}
+.bgx .bgx-tools button[data-bgx=add]:is(:hover,[aria-expanded=true]) {background:#e1ff8a;color:#131712}
+.bgx .bgx-tools button[data-bgx=add] svg:first-child {color:inherit;stroke-width:2}
+.bgx .bgx-tools button[data-bgx=add] svg:last-child {display:block;margin:0;width:18px;height:18px}
+.bgx .bgx-tools button[aria-pressed=true] {background:#ffffff10;color:#fff}
+.bgx .bgx-tips {display:flex;align-items:center;gap:12px}
+.bgx .bgx-tips>span {font-size:12px;color:#a2a7af;font-weight:460;letter-spacing:0}
+.bgx .bgx-top .bgx-project {margin-right:auto}
+.bgx .bgx-panel {z-index:6}
+.bgx .bgx-panel.bgx-context {
+  width:242px;padding:6px;max-height:min(495px,100% - 18px);border-color:#3b3e44;border-radius:13px;
+  background:#202125;box-shadow:0 2px 6px #0003,0 12px 40px #0006
+}
+.bgx .bgx-context .bgx-caption {
+  padding:7px 10px 5px;color:#abb1bc;font-size:12px;font-weight:520;
+  display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+.bgx .bgx-context button[role=menuitem] {
+  display:flex;justify-content:flex-start;min-height:35px;width:100%;gap:10px;margin:0;padding:5px 10px;
+  color:#e6e9ef;font-size:14px;font-weight:470;letter-spacing:-.012em;border-radius:7px
+}
+.bgx .bgx-context button[role=menuitem]:not(:disabled):is(:hover,:focus-visible) {
+  background:#ffffff0f;color:white;outline:none
+}
+.bgx .bgx-context button[role=menuitem] svg {width:16px;height:16px;color:#c1c7d2}
+.bgx .bgx-context button[role=menuitem] kbd {
+  font:480 12px/1.3 Pretendard,sans-serif;letter-spacing:.02em;color:#a2a8b5;margin-left:auto
+}
+.bgx .bgx-context button[data-bgx=remove][role=menuitem],.bgx .bgx-context button[data-bgx=remove] svg {color:#ff9e96}
+.bgx .bgx-context button[data-bgx=remove][role=menuitem]:is(:hover,:focus-visible){background:#ff93851a;color:#ffb5ad}
+.bgx .bgx-context hr {height:1px;border:0;margin:5px 4px;background:#ffffff13}
+.bgx .bgx-rename {width:284px;padding:14px;font-size:14px;font-weight:530}
+.bgx .bgx-rename input {
+  width:100%;height:42px;border:1px solid #444;background:#131417;color:white;padding:0 11px;
+  margin:10px 0 13px;border-radius:8px;font:inherit;font-size:16px;user-select:text;-webkit-user-select:text
+}
+.bgx .bgx-rename input:focus{outline:1px solid var(--bgx-accent)}
+.bgx .bgx-rename>div{display:flex;gap:5px;justify-content:flex-end}
+.bgx .bgx-rename button {width:auto;justify-content:center;min-height:35px;padding:0 16px}
+.bgx .bgx-rename button[data-bgx=confirm-name]{background:var(--bgx-accent);color:#141813;font-weight:590}
+.bgx .bgx-lasso {position:absolute;pointer-events:none;border:1px solid #dbff7c;background:#d6ff6314;border-radius:2px}
+.bgx.bgx-box-mode {cursor:crosshair}
+.bgx .bgx-node[data-axis=vertical] .bgx-row {position:static}
+.bgx .bgx-node[data-axis=vertical] .bgx-port.bgx-in,
+.bgx.bgx-compact .bgx-node[data-axis=vertical] .bgx-port.bgx-in {top:-1px;left:33%;right:auto;transform:translate(-50%,-50%)}
+.bgx .bgx-node[data-axis=vertical] .bgx-port.bgx-in[data-bgx-kind=prompt] {left:67%}
+.bgx .bgx-node[data-axis=vertical] .bgx-port.bgx-source {top:calc(100% + 1px);left:50%;right:auto;transform:translate(-50%,-50%)}
+.bgx.bgx-compact .bgx-node[data-axis=horizontal] .bgx-port.bgx-in {left:-31px;right:auto}
+.bgx.bgx-compact .bgx-node:not([data-axis=stack]) .bgx-inputs {flex-direction:column}
+.bgx .bgx-mode,.bgx .bgx-text {background:#131416}
+.bgx .bgx-node button[data-bgx=send] {background:#f0f2f5;color:#16181b;border-radius:9px;font-size:14px;font-weight:620}
+.bgx .bgx-node button[data-bgx=send]:hover:not(:disabled) {background:white}
+.bgx .bgx-node .bgx-comps button[aria-pressed=true] span {background:#293021;color:#ddf998}
+.bgx .bgx-comps button span {font-size:13px}
+.bgx .bgx-node .bgx-hint {font-size:12px;letter-spacing:0}
+.bgx .bgx-node .bgx-row b {color:#b1b6c0}
+.bgx .bgx-node .bgx-row span {font-size:13px;max-width:36%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.bgx .bgx-row .bgx-port {width:36px}
+.bgx .bgx-status {bottom:71px}
+body[data-page=canvas] .sv-face>path,body[data-page=canvas] .sv-face .sv-eyes,
+body[data-page=canvas] #assistant .sv-welcome .sv-hero {filter:none}
+@container(max-width:900px){
+  .bgx .bgx-view button[data-bgx=arrange] span,.bgx .bgx-tips>span{display:none}
+  .bgx .bgx-view button[data-bgx=arrange] {width:var(--bgx-touch);padding:0}
+}
+@container(max-width:740px){
+  .bgx .bgx-project input {width:0;font-size:16px}
+  .bgx .bgx-bottom {gap:6px;left:9px;right:9px}
+  .bgx .bgx-edit {position:static;transform:none}
+  .bgx .bgx-tools button[data-bgx=add] span {display:none}
+  .bgx .bgx-tools button[data-bgx=add] {width:var(--bgx-touch);padding:0}
+}
+@container(max-width:490px){
+  .bgx .bgx-tools {padding:3px;gap:1px;--bgx-touch:33px}
+  .bgx .bgx-tools button[data-bgx=reset] {font-size:12px;width:39px}
+  .bgx .bgx-tools i{margin:0 2px}
+  .bgx .bgx-bottom {gap:3px;justify-content:space-between;left:7px;right:7px}
+  .bgx .bgx-context button[role=menuitem] {min-height:42px}
+  .bgx .bgx-node .bgx-head{height:39px;gap:5px}
+  .bgx .bgx-node .bgx-head strong{font-size:14px}
+  .bgx .bgx-node .bgx-head .bgx-change{font-size:12px;gap:3px}
+  .bgx .bgx-node .bgx-head button[data-bgx=menu]{width:30px}
+}
+body[data-page=canvas] .bgx.bgx-compact {--bgx-padding:11px}
+@media(max-width:369px){
+  body[data-page=canvas] .bgx.bgx-compact {--bgx-padding:8px}
+}
+@container(max-width:410px){
+  .bgx .bgx-tools {--bgx-touch:31px}
+  .bgx .bgx-tools i {display:none}
+  .bgx .bgx-tools button[data-bgx=reset]{width:36px}
+  .bgx .bgx-bottom {left:5px;right:5px}
+}
+@container(max-width:370px){
+  .bgx .bgx-tools {--bgx-touch:29px}
+}
+@container(max-width:350px){
+  .bgx .bgx-tools {--bgx-touch:26px;padding:2px}
+  .bgx .bgx-tools button[data-bgx=reset]{width:33px}
+}
+/* Keep the action and the zoom tools on different rows on a short phone. */
+.bgx.bgx-short .bgx-node {padding-bottom:7px}
+.bgx.bgx-short .bgx-ref {height:108px}
+.bgx.bgx-short .bgx-prompt {height:133px}
+.bgx.bgx-short .bgx-out {height:316px}
+.bgx.bgx-short .bgx-node .bgx-head {height:36px}
+.bgx.bgx-short .bgx-node .bgx-head button[data-bgx=menu] {width:32px}
+.bgx.bgx-short .bgx-node .bgx-head .bgx-change {min-height:32px}
+.bgx.bgx-short .bgx-titles {padding-top:3px}
+.bgx.bgx-short .bgx-text {padding:3px 6px;gap:2px}
+.bgx.bgx-short .bgx-titles input {height:32px}
+.bgx.bgx-short .bgx-node .sv-controls {gap:2px;margin-bottom:3px}
+.bgx.bgx-short .bgx-node .sv-controls :is(.sv-pick,select,.sv-time){height:32px}
+.bgx.bgx-short .bgx-node .bgx-mode {padding:2px}
+.bgx.bgx-short .bgx-node .bgx-mode button[data-bgx=refresh] {flex-basis:32px}
+.bgx.bgx-short .bgx-node .bgx-row,.bgx.bgx-short .bgx-row button[data-bgx=unplug],.bgx.bgx-short .bgx-row .bgx-port {height:32px}
+.bgx.bgx-short .bgx-node .bgx-hint {height:19px}
+.bgx.bgx-short .bgx-node .bgx-comps button span{height:18px}
+.bgx:not(.bgx-drag) .bgx-node .bgx-preview {cursor:grab}
+.bgx.bgx-short .bgx-node .bgx-preview :is(img,video){object-fit:contain}
+.bgx.bgx-short .bgx-node .bgx-preview span{padding:7px 8px;background:linear-gradient(transparent,#0009)}
+
+.bgx .bgx-node .bgx-comps.bgx-single {grid-template-columns:minmax(0,1fr)}
+.bgx .bgx-comps.bgx-single button {grid-template-rows:minmax(0,1fr);cursor:zoom-in}
+.bgx .bgx-comps.bgx-single+.bgx-hint {text-wrap:balance;line-height:1.15;word-break:keep-all}
+.bgx.bgx-compact .bgx-comps.bgx-single+.bgx-hint {font-size:11px}

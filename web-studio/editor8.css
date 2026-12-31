@@ -1,0 +1,119 @@
+/* Boto — keep project context visible, with a compact, tool-oriented entry point. */
+#assistant{background:#191a1b;letter-spacing:-.018em}
+#assistant :is(button,select,textarea),.bgx :is(select,input,textarea),#pop.sv-modal :is(button,input){font-family:inherit}
+#assistant .ag-bar{padding:15px 18px 12px;gap:8px}
+#assistant .ag-bar b{font-size:16px;letter-spacing:-.02em;font-weight:700}
+#assistant .ag-bar>span{font-size:13px;white-space:nowrap}
+#assistant .ag-bar .c6-icon,#assistant .ag-logo{height:34px;width:34px;flex:none;border-radius:8px}
+#assistant .ag-bar button:hover{background:#ffffff0d}
+#assistant .ag-place{padding:0 20px 16px;color:#c3c4c7;font-size:13px;font-variant-numeric:tabular-nums}
+#assistant .ag-stream{padding:22px 20px;overscroll-behavior:contain}
+#assistant .sv-welcome{text-align:left;padding:0 0 21px}
+#assistant .sv-welcome .sv-hero{display:none}
+#assistant .sv-welcome h2{font-size:20px;font-weight:600;letter-spacing:-.035em}
+#assistant .sv-welcome p{font-size:14px;line-height:1.5;color:#b7b9bd;margin:7px 0 0;word-break:keep-all;text-wrap:pretty}
+#assistant .sv-ideas{gap:0;border-block:1px solid #ffffff14}
+#assistant .sv-ideas button{background:none;border:0;border-radius:0;min-height:53px;color:#ebecee;font-weight:500;padding:10px 4px;font-size:14px;letter-spacing:-.018em;transition:background .15s ease}
+#assistant .sv-ideas button+button{border-top:1px solid #ffffff0f}
+#assistant .sv-ideas button span svg{color:#d0d1d5}
+#assistant .sv-ideas button:hover,#assistant .sv-ideas button:hover svg{color:var(--sun);background:#ffffff05}
+#assistant .ag-compose{padding:10px 16px max(14px,env(safe-area-inset-bottom))}
+#assistant .ag-compose>div{background:#232426;border-radius:14px;padding:13px}
+#assistant .ag-compose small{font-size:13px;margin-top:9px}
+#assistant .ag-send{width:36px;height:36px}
+#assistant .ag-send:disabled{opacity:1;color:#aaaeb4;background:#383a3d;cursor:default}
+#assistant .ag-user{background:#2a2b2e;border-radius:12px 12px 3px 12px}
+#assistant .ag-user,#assistant .ag-reply{font-size:14px;line-height:1.6}
+#assistant .ag-diff{background:none;border:0;border-top:1px solid #ffffff18;padding:10px 0;display:flex;align-items:baseline;gap:10px;justify-content:space-between;font-size:14px;white-space:normal}
+#assistant .ag-diff>span{flex:none;color:#bec0c5;font-size:13px}
+#assistant .ag-diff>div{text-align:right;font-variant-numeric:tabular-nums}
+#assistant .ag-diff s{color:#b6b7ba;text-decoration:none}
+#assistant .ag-diff svg{display:inline-block;vertical-align:middle;color:#96989a}
+#assistant .ag-diff b{font-weight:600;color:var(--sun)}
+#assistant .ag-prompt{font-size:14px;line-height:1.65}
+#assistant .ag-ops{gap:8px}
+#assistant .ag-ops button,#assistant .ag-undo{min-height:40px;padding:0 15px}
+#assistant .ag-undo{background:#ffffff0b;border-radius:9px}
+#assistant .ag-ops button+button{color:#dbdce0}
+#assistant .ag-ops button+button:hover{background:#ffffff0e}
+#assistant button:focus-visible,#pop.sv-modal button:focus-visible,.sv-looks button:focus-visible{outline:2px solid var(--sun);outline-offset:-2px}
+/* Explicit selected state and focus are separate. */
+.sv-modal .sv-tools label:focus-within{border-color:#d6ff6399}
+.sv-modal .sv-item p{font-size:13px;line-height:1.48;color:#bcbec2;display:flex;flex-wrap:wrap;column-gap:6px}
+.sv-item p i{font-style:normal;white-space:nowrap}
+.sv-item p i+i:before{content:'·';margin-right:6px;color:#919499}
+.sv-modal .sv-item strong{font-size:15px;font-weight:600;letter-spacing:-.015em}
+.sv-modal .sv-item span{font-size:13px;flex:none}
+.sv-modal .sv-item em{font-size:11px}
+.sv-modal .sv-foot b{font-size:14px;font-weight:600;line-height:1.4}
+.sv-modal .sv-foot small{font-size:13px;font-variant-numeric:tabular-nums;margin-top:3px;line-height:1.4}
+.sv-modal .sv-foot button:disabled{opacity:.4;cursor:default}
+.sv-modal .sv-pin{width:40px;height:40px;flex:none}
+.sv-modal .sv-pin:hover{color:var(--sun);background:#ffffff09}
+.sv-modal .sv-filters{font-weight:500}
+.sv-modal .sv-filters button{font-size:13px;border-radius:8px;height:34px;font-weight:500}
+.sv-modal .sv-filters button:hover,.sv-modal .sv-tabs button:hover{background:#ffffff09}
+.sv-modal .sv-filters,.sv-modal .sv-scroll{overscroll-behavior:contain}
+.sv-modal .sv-scroll{padding-inline:14px}
+.sv-modal .sv-none{font-size:14px;color:#bdbfc2;word-break:keep-all;text-align:center}
+/* Canvas */
+.bgx .bgx-node{background:#212225;border:1px solid #404146;box-shadow:0 4px 14px #0003}
+.bgx .bgx-head strong{font-weight:600;font-size:16px}
+.bgx .bgx-head .bgx-change,.bgx .bgx-row b,.bgx .bgx-preview b,.bgx .bgx-hint,.bgx .bgx-comps button span{font-size:13px}
+.bgx .bgx-head .bgx-change{font-weight:500;padding:7px 10px}
+.bgx .bgx-hint{color:#c0c1c4}
+.bgx .bgx-row span,.bgx .bgx-mode button,.bgx .bgx-mode select,.bgx .sv-time output,.bgx .sv-controls select{font-size:14px}
+.bgx .bgx-text textarea{font-size:16px;font-weight:400;line-height:1.48}
+.bgx .bgx-titles input{font-size:14px;font-weight:500}
+.bgx .bgx-head{cursor:grab}
+.bgx .bgx-tools button[data-bgx=reset]{font-size:13px}
+.bgx .bgx-tools button:disabled{color:#707378;opacity:1}
+.bgx.bgx-compact .bgx-head .bgx-change,.bgx.bgx-compact .bgx-row b,.bgx.bgx-compact .bgx-row span,.bgx.bgx-compact .bgx-hint,.bgx.bgx-compact .bgx-comps button span{font-size:13px}
+.bgx.bgx-compact .bgx-head .bgx-change{padding:6px 7px;gap:3px}
+.bgx.bgx-compact .bgx-mode :is(button,select){font-size:14px;height:32px;gap:4px}
+.bgx.bgx-compact .bgx-mode button svg{display:none}
+.bgx.bgx-compact .bgx-mode button[data-bgx=refresh] svg{display:block}
+.bgx.bgx-compact .bgx-text textarea,.bgx.bgx-compact .bgx-titles input{font-size:16px}
+.bgx.bgx-compact .sv-time{height:32px}
+.bgx.bgx-compact .sv-controls .sv-pick,.bgx.bgx-compact .sv-controls select{height:38px}
+.bgx.bgx-compact .sv-pick b{font-size:15px}
+.bgx.bgx-compact .bgx-mode select{min-width:66px}
+@media(max-width:600px){
+ .sv-modal .sv-scroll{padding:0 7px}
+ .sv-modal .sv-line{padding:2px 2px 2px 8px}
+ .sv-modal .sv-tools,.sv-modal .sv-filters,.sv-modal .sv-foot{padding-inline:12px}
+ .sv-modal .sv-filters{gap:4px}
+ .sv-modal .sv-filters button{padding:0 7px}
+ .sv-modal .sv-item p{font-size:13px;line-height:1.35;column-gap:4px}
+ .sv-item p i+i:before{margin-right:4px}
+ .sv-modal .sv-foot small{font-size:12px}
+ .sv-modal .sv-foot button{height:44px}
+ .sv-modal .sv-mark{width:28px;height:28px;border-radius:7px}
+}
+@media(max-height:710px){
+ #assistant .ag-bar{padding:8px 13px 6px}
+ #assistant .ag-place{padding:0 16px 10px}
+ #assistant .ag-stream{padding:15px 16px}
+ #assistant .sv-welcome{padding-bottom:12px}
+ #assistant .sv-welcome p{margin-top:4px;font-size:13px}
+ #assistant .sv-ideas button{min-height:44px}
+ #assistant .ag-compose{padding-block:6px 11px}
+}
+@media(max-height:510px){
+ #assistant .ag-compose:not(:has(select)) small,#assistant .sv-welcome{display:none}
+ #assistant .ag-compose>div{padding:6px 10px;align-items:center}
+ #assistant .ag-compose textarea{height:32px;min-height:32px}
+ #pop.sv-modal{height:96dvh;max-height:96dvh}
+ #pop.sv-modal .mhead{height:44px;min-height:44px;padding:0 20px}
+ #pop.sv-modal .sv-sheet{height:calc(96dvh - 50px);min-height:0}
+ .sv-modal .sv-filters{margin:4px 0}
+ .sv-modal .sv-foot{padding-block:6px}
+}
+
+@media(max-width:600px){
+ .sv-modal .sv-item p{display:block}
+ .sv-item p i:first-child{display:none}
+ .sv-item p i:nth-child(2):before{content:none}
+ .sv-item p i{white-space:nowrap}
+ .sv-item p i+i:before{margin:0 5px}
+}

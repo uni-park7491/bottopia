@@ -11,6 +11,8 @@ import { CanvasSaveConflictError, deleteProject, listProjects, loadAssets, loadP
 import { makeArchive, readArchive } from './canvas-archive';
 import { CanvasClientError, deleteReferences, inspectAsset, pollGeneration, submitGeneration, uploadReferences } from './canvas-generation';
 import { downloadFile } from '../download';
+import DraftImport from './DraftImport';
+import { draftProject, type StudioDraft } from './draft';
 import CanvasMinimap from './CanvasMinimap';
 import CanvasIcon from './CanvasIcon';
 import { recoverRequestJob } from './canvas-job-recovery';
@@ -701,6 +703,28 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
     } catch (error) { setMessage(errorMessage(error)); }
     finally { busyRef.current = null; setBusy(null); }
   }
+  async function importStudioDraft(draft: StudioDraft) {
+    const current = projectRef.current;
+    if (!current || busyRef.current || ownerRef.current !== memberId || saveState === 'conflict' || saveState === 'error') {
+      throw new Error('현재 작업의 저장 상태를 확인해 주세요.');
+    }
+    const media = assetsRef.current;
+    busyRef.current = 'project'; setBusy('project');
+    try {
+      if (saveState !== 'saved') await persist(current, media);
+      if (projectRef.current !== current || ownerRef.current !== memberId || assetsRef.current !== media) throw new Error('작업이 변경됐습니다. 다시 시도해 주세요.');
+      const next = draftProject(draft, stage.current?.clientWidth || 640, stage.current?.clientHeight || 600);
+      try { await persist(next, []); }
+      catch (error) {
+        if (projectRef.current === current && ownerRef.current === memberId) setSaveState('saved');
+        throw error;
+      }
+      if (ownerRef.current !== memberId) throw new Error('로그인 상태가 변경됐습니다.');
+      adopt(next, [], storageRevisions.current.get(`${memberId}/${next.id}`) ?? null);
+      setSelected([next.nodes[0].id]); setMessage('창작실 초안을 새 캔버스에 추가했습니다.');
+    } finally { busyRef.current = null; setBusy(null); }
+  }
+
   async function newProject() {
     if (busyRef.current) return;
     busyRef.current = 'project'; setBusy('project');
@@ -981,6 +1005,7 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
   const openUpload = (nodeId: string | null = null, asReference = false) => { uploadTarget.current = asReference ? null : nodeId; uploadReferenceTarget.current = asReference ? nodeId : null; mediaInput.current?.click(); };
 
   return <section className={`bottopia-canvas${busy === 'project' || busy === 'import' ? ' bc-project-loading' : ''}`} aria-busy={busy === 'project' || busy === 'import'} onPaste={event => { const files = Array.from(event.clipboardData.files); if (files.length) { event.preventDefault(); uploadTarget.current = null; uploadReferenceTarget.current = null; void addFiles(files); } }} onKeyDown={keyboard} onKeyUp={event => { if (event.code === 'Space') setSpaceHand(false); }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSpaceHand(false); }}>
+    {active && <DraftImport onImport={importStudioDraft} />}
     <header className="bc-project-bar">
       <a className="bc-home-link" href="/" aria-label="봇토피아 홈으로" title="홈으로" onClick={goHome}><span className="bc-brand-mark" aria-hidden="true">B</span></a>
       <button className="bc-tools-back" type="button" onClick={onOpenTools ?? (() => togglePanel('tools'))}><span>창작도구</span><CanvasIcon name="chevron" width="12" height="12" /></button>

@@ -1,0 +1,59 @@
+/* Space for the work, with one hierarchy for type and actions. */
+html{font-kerning:normal;font-synthesis:none;letter-spacing:-.014em}
+:lang(ko) :is(h1,h2,h3,p,small){word-break:keep-all;overflow-wrap:anywhere}
+:lang(en) :is(h1,h2,h3){letter-spacing:-.028em}
+:where(p,li){text-wrap:pretty}
+#bar .bt-navlink{font-weight:545;letter-spacing:-.018em}
+#bar .bt-mark strong{letter-spacing:-.055em;font-weight:690}
+#bar .bt-nav .ten-news{background:none;box-shadow:none;padding-inline:3px;color:#bfc0c5;border:none;font-size:13px}
+#bar .bt-nav .ten-news i{height:5px;width:5px;box-shadow:none}
+#bar .bt-nav .ten-news:hover{color:white}
+#bar .bt-end .bt-lib{background:transparent;box-shadow:none}
+#bar .bt-end .bt-lib:is(:hover,[aria-current=page]){background:#27292c}
+#bar .bt-dropdown{border:1px solid #383a3e;background:#1c1e21;box-shadow:0 18px 45px #0006;border-radius:15px}
+#bar .bt-end .bt-jobs{border-radius:9px}
+#bar .bt-bar{border-color:#ffffff0e}
+#ten-note{background:#191d18}
+#ten-note::after{background:#ffffff08}
+#ten-note .ten-promo{font-size:13px;gap:9px}
+#ten-note .ten-promo>svg,#ten-note .ten-promo b{color:var(--lime)}
+#ten-note .ten-promo b{background:none;padding:0 4px}
+#ten-note .ten-promo span{color:#c5c8c1}
+#ten-note .ten-promo strong{letter-spacing:-.025em}
+#app .ten-hero{justify-items:start;text-align:left;border-radius:18px;aspect-ratio:3.55;min-height:348px;max-height:565px;margin-top:10px}
+#app .ten-hero .ten-scrim{background:linear-gradient(88deg,#06090de0,#080a0f8a 32%,#090d1004 75%),linear-gradient(0deg,#04080b95,transparent 45%);box-shadow:none}
+#app .ten-hero .ten-copy{align-items:start;padding:0 0 0 5cqw;max-width:94%}
+#app .ten-hero h1{font-size:clamp(54px,5.4cqw,102px);font-weight:595;letter-spacing:-.062em;margin:0}
+#app .ten-hero h1 span{color:#fff;padding:0;background:none;filter:none;margin-left:-.038em}
+.ten-hero .ten-copy p{font-size:clamp(16px,1.31cqw,23px);font-weight:455;color:#f1f2f3;line-height:1.45;margin-top:14px;letter-spacing:-.025em}
+.launch14{display:flex;gap:10px;flex-wrap:wrap;margin-top:clamp(22px,2.25cqw,36px)}
+#app .launch14 button{width:auto;min-width:124px;height:46px;border:1px solid #ffffff42;border-radius:11px;box-shadow:none;padding:0 21px;background:#171a1f99;backdrop-filter:blur(14px);text-shadow:none;color:white;font-size:16px;font-weight:570;letter-spacing:-.02em;margin:0;transform:none}
+#app .launch14 .ten-white{background:var(--lime);border-color:transparent;color:#161c0c;font-weight:650}
+#app .launch14 .ten-alt:hover{background:#373b3ec9}
+#app .ten-hero .ten-credit{left:5cqw;color:#f4f4f4}
+#app .ten-choice b{font-weight:605;letter-spacing:-.025em}
+#app .p12-lead h1{font-size:clamp(49px,4.65vw,84px);font-weight:640;letter-spacing:-.058em;line-height:1.13}
+#app .p12-lead p{letter-spacing:-.023em}
+#app .p12-lead h1 svg{width:.8em;height:.86em;align-self:center}
+#app .p12-lead [data-a="nine:begin"]{background:var(--lime);box-shadow:none}
+#app .campaign .steps .current i,#app .campaign .adButtons .primary,.f14-controls button.primary{background:var(--lime);box-shadow:none}
+#app :is(.campaign,.adroom) h2{font-weight:655;letter-spacing:-.045em}
+#app .campaign .adPanel :is(input,select,textarea){font-weight:460}
+@media(max-width:760px){
+ #app .ten-hero{min-height:302px;aspect-ratio:auto;border-radius:14px}
+ #app .ten-hero .ten-copy{padding:0 5.5cqw;max-width:100%}
+ #app .ten-hero .ten-credit{left:5.5cqw}
+ #app .ten-hero h1{font-size:clamp(32px,10.8cqw,56px)}
+ .ten-hero .ten-copy p{font-size:14px;margin-top:10px;max-width:33ch}
+ #app .launch14 button{height:43px;font-size:14px;min-width:104px;max-width:100%;padding:0 15px;gap:5px}
+ .launch14{margin-top:20px;gap:8px}
+ #app .p12-lead h1{font-size:clamp(32px,8.5vw,49px)}
+}
+@media(max-width:420px){#app .ten-hero{min-height:274px}#app .launch14 button{padding:0 12px;min-width:92px}.ten-hero .ten-copy p{font-size:13px;max-width:100%}}
+@media(max-width:360px){#app .launch14 button{font-size:13px;padding:0 10px}#app .launch14 svg{display:none}.ten-hero .ten-copy p{font-size:12px}}
+.compare14{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;padding:9px 14px;background:#212326;border-radius:10px;font-size:13px}
+.compare14>div{min-width:0}
+.compare14 b,.compare14 span{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.compare14 b{color:#c4c6cc;font-size:12px;font-weight:545}
+.compare14 span{margin-top:2px}
+.compare14 button{min-height:34px;color:var(--lime);gap:4px;font-size:13px}

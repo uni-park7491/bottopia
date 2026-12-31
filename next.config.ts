@@ -3,6 +3,15 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
   allowedDevOrigins: ['127.0.0.1'],
+  // Retire the former portfolio indexes. Existing work permalinks and member data stay intact.
+  async redirects() {
+    return [
+      { source: '/:index(original|creators|community)', destination: '/#explore', permanent: false },
+      { source: '/:index(about|ecosystem|resources|fun)', destination: '/#home', permanent: false },
+      { source: '/canvas', destination: '/#canvas', permanent: false },
+      { source: '/create', destination: '/#home', permanent: false },
+    ];
+  },
   async rewrites() {
     // The guest studio is a standalone client-only document outside the authenticated workspace.
     return { beforeFiles: [{ source: '/ads', destination: '/ads/index.html' }], afterFiles: [], fallback: [] };

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const source = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 
-test('explore starts its public feed request before hydration and avoids eager detail requests', () => {
-  assert.match(source('app/page.tsx'), /rel="preload" href="\/api\/works" as="fetch" crossOrigin="anonymous"/);
+test('studio never preloads former public feed and archived detail links avoid eager requests', () => {
+  assert.doesNotMatch(source('web-studio/index.html') + source('web-studio/app.js'), /\/api\/works/);
   const archive = source('app/components/CreatorArchive.tsx');
   assert.match(archive, /prefetch=\{false\} href=\{`\/works/);
   assert.match(archive, /prefetch=\{false\} className="transmission-creator"/);

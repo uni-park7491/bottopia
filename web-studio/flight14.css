@@ -1,0 +1,37 @@
+.f14{border:1px solid #303236;background:#161719;border-radius:18px;padding:22px 24px;margin:16px 0;color:#e9eaeb}
+.f14-head,.f14-head h3,.f14-period,.f14-controls{display:flex;align-items:center;gap:9px}
+.f14-head{justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #2a2c2e}
+.f14-head h3{font-size:17px;font-weight:630;letter-spacing:-.02em}
+.f14-head span{font-size:12px;color:#c1c3c7}
+.f14-head svg,.f14-row svg,.f14-period svg{color:var(--lime)}
+.f14-body{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(312px,1fr);gap:30px;padding-top:18px;font-size:14px;line-height:1.52;overflow-wrap:anywhere;word-break:keep-all}
+.f14-row{display:grid;grid-template-columns:16px minmax(76px,auto) 1fr;gap:10px;align-items:baseline;margin-bottom:10px}
+.f14-row b,.f14-confirm strong{font-weight:610}
+.f14-row svg{align-self:start;margin-top:3px}
+.f14-row span,.f14-date b,.f14-period{font-variant-numeric:tabular-nums}
+.f14-row span{color:#d9dadf;text-align:right}
+.f14-row.bad svg,.f14-row.bad span{color:#ffb79b}
+.f14 p,.f14 details,.f14 small,.f14-date small{color:#b3b5bb;font-size:13px}
+.f14 p{margin:12px 0 10px}
+.f14 details summary{cursor:pointer;width:fit-content;padding:6px 0;color:#d3d5da}
+.f14-link{padding:9px 11px;border-radius:8px;background:#101113;font:12px/1.55 ui-monospace,monospace;user-select:all;margin-bottom:6px}
+.f14-confirm{padding-left:26px;border-left:1px solid var(--line)}
+.f14-confirm strong{display:block;margin-bottom:6px;font-size:15px}
+.f14-confirm label{display:flex;align-items:flex-start;gap:9px;padding:6px 0;font-size:13.5px;color:#d5d6da;cursor:pointer}
+.f14 input{width:16px;height:16px;flex-shrink:0;margin:2px 0}
+.f14-controls{margin:16px 0 9px;flex-wrap:wrap}
+.f14-controls button{height:40px;font-size:14px;padding-inline:14px;border-radius:10px}
+.f14-controls button.primary{flex:1}
+.f14-date{align-items:center}
+.f14-date>div:last-child{display:flex;justify-content:flex-end;flex-direction:column;gap:11px;min-width:0}
+.f14-date b{font-weight:530}
+.f14-date input[type=date]{min-width:0;width:100%;max-width:100%;text-align:left;color-scheme:dark}
+.f14-period{font-size:14px;margin:10px 0}
+body[data-page=campaign] .adPanel .facts strong{overflow-wrap:anywhere}
+@media(max-width:885px){.f14{padding:18px}.f14-body{grid-template-columns:minmax(0,1fr);gap:14px}.f14-confirm{border-left:0;padding-left:0;border-top:1px solid #2d2e30;padding-top:14px}}
+@media(max-width:540px){.f14{padding:15px;border-radius:14px}.f14-body{font-size:13px}.f14-row{grid-template-columns:16px minmax(55px,auto) minmax(0,1fr);gap:6px}.f14-controls button{padding-inline:12px}.f14-date>div:last-child{gap:4px}.f14-confirm label{padding:9px 0}}
+@media(max-width:380px){.f14-row{grid-template-columns:16px 1fr}.f14-row span{grid-column:2;text-align:left}.f14-controls button{font-size:13px}}
+.f14-pref{padding:0 0 8px}
+.f14-pref summary{cursor:pointer;font-size:14px;padding:8px 0;color:#d4d6dc;font-weight:550}
+.f14-pref textarea{min-height:68px;padding:9px 11px;margin-top:12px;width:100%;border-radius:9px}
+.f14-pref small{font-size:13px;color:#b7b9bf}

@@ -26,7 +26,7 @@ export default function MemberLogin({ compact = false, locale = 'ko', returnTo }
   const t = authCopy[locale];
   const next = safeReturnPath(returnTo ?? pathname);
   // Enter the workspace with its isolation headers even for an existing login.
-  const ContinueLink = next.split('?')[0].startsWith('/tools') ? 'a' : Link;
+  const ContinueLink = next.split('?')[0].startsWith('/tools') || next.split('?')[0] === '/' ? 'a' : Link;
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;

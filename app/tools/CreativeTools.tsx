@@ -70,7 +70,7 @@ export default function CreativeTools({ memberId, initialTab = 'canvas', initial
         <div>
           {/* Document navigation leaves the workspace with fresh isolation headers. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/credits">내 크레딧</a><Link href="/tools/feedback">피드백</Link><Link href="/">홈으로 ↗</Link>
+          <a href="/credits">내 크레딧</a><Link href="/tools/feedback">피드백</Link><a href="/">홈으로 ↗</a>
         </div>
       </div>
     </>}

@@ -1,0 +1,116 @@
+/* Campaign workspaces use a quiet charcoal surface and one active choice. */
+#app>.campaign,#app>.adroom{max-width:1310px;--dim:#babdc4;--line:#343538;--pane:#191a1c;font:400 15px/1.45 Pretendard,sans-serif;letter-spacing:-.014em;font-variant-numeric:tabular-nums;padding-block:30px 64px}
+#app>.campaign .sectionhead,#app>.adroom .sectionhead{margin-bottom:22px}
+#app>.campaign :is(input,select,textarea,button),#app>.adroom :is(input,select,button){border-radius:8px;font-size:15px}
+#app>.campaign :is(input:not([type=checkbox]),select,textarea){width:100%;min-height:43px;border:1px solid #3b3c40;background:#232427;font-weight:420;padding:9px 12px;scroll-margin-top:calc(var(--top) + 12px)}
+#app>.campaign :is(input,select,textarea):focus{border-color:#d6ff63}
+#app>.campaign input[aria-invalid=true],#app>.campaign textarea[aria-invalid=true]{border-color:#ffad96}
+#app>.campaign .adPanel,#app>.campaign .adPreview,#app>.adroom :is(.panel,.metric,.adHeader,.logs){border-radius:13px}
+#app>.campaign .adPanel{gap:15px}
+#app>.campaign .steps{margin-bottom:1px;padding-bottom:13px}
+#app>.campaign .steps button{min-height:32px;font-weight:600}
+#app>.campaign .steps i{font-weight:560}
+#app>.campaign .channels{gap:8px}
+#app>.campaign .channels button{height:45px;border-color:#424347;background:none;font-weight:590}
+#app>.campaign .channels button.chosen{background:#222d3e;border-color:#d6ff63;color:#d6ff63}
+#app>.campaign .adPanel h4{font-size:15px;font-weight:560;letter-spacing:-.018em;margin-bottom:7px}
+#app>.campaign .field{position:relative}
+#app>.campaign .field .cm-count{position:absolute;top:0;right:0;margin:0;font-size:13px}
+#cm-error,.campaign .cm-count.over{color:#ffb5a4;font-size:14px}
+#app>.campaign .cm-help,#app>.campaign .cm-cost small,#app>.campaign .urlrow :is(small,button),#app>.campaign .cm-previewhint{font-size:14px;color:#bfc1c6;overflow-wrap:anywhere;line-height:1.5}
+#app>.campaign .urlrow button{color:#d6ff63;min-height:30px}
+#app>.campaign .urlrow{margin-bottom:-4px;flex-wrap:wrap;gap:6px}
+#app>.campaign .cm-help{margin:-4px 0 1px;text-wrap:pretty;word-break:keep-all}
+#app>.campaign .cm-numbers{display:grid;grid-template-columns:1fr 1.1fr .8fr}
+#app>.campaign .cm-cost{border-top:1px solid var(--line);padding-top:14px}
+#app>.campaign .total{background:none;padding:0 0 4px;font-size:16px;font-weight:570;flex-wrap:wrap}
+#app>.campaign .total strong{font-size:23px;letter-spacing:-.035em;font-weight:670;color:#d6ff63}
+#app>.campaign .adButtons button{min-height:46px}
+#app>.campaign .adPreview{background:#121315;justify-content:flex-start;align-items:center;gap:17px;padding-top:25px;position:sticky;top:calc(var(--top) + 12px);align-self:start}
+#app>.campaign .previewTitle{position:static;flex-wrap:wrap;width:100%;gap:9px;margin-bottom:10px}
+#app>.campaign .previewTitle .meta,#app>.campaign .smallTitle{font-size:14px;letter-spacing:-.01em}
+#app>.campaign .previewControls{flex-wrap:wrap;justify-content:center}
+#app>.campaign .previewControls button{min-height:39px;font-size:14px}
+#app>.campaign .device,.popupView .device{box-shadow:none;border-radius:11px;display:block}
+#app>.campaign .device p,.popupView .device p{font-size:15px;line-height:1.48}
+#app>.campaign .device small,.popupView .device small{font-size:13px;color:#54555a}
+.cm-missing{min-height:170px;display:flex;align-items:center;justify-content:center;gap:12px;flex-direction:column;font-size:14px;line-height:1.3;color:#ddd}
+#app>.campaign .cm-search,.popupView .cm-search{width:100%;text-align:left}
+.cm-search #mocktitles{display:block;color:#718847;font-weight:550;font-size:19px;line-height:1.36;padding:0 16px 8px;overflow-wrap:anywhere}
+.cm-search .mockhead small{display:block;overflow-wrap:anywhere}
+#app>.campaign .facts{gap:13px;padding:0 0 4px}
+#app>.campaign .facts>div{font-size:15px}
+#app>.campaign .accept{font-size:15px;line-height:1.52}
+#app>.campaign .accept input{margin-top:3px}
+#app>.campaign .variations .pill{min-height:40px;font-size:14px}
+#app>.campaign .adref{min-width:0}
+#app>.campaign .adref section{min-width:0;overflow-wrap:anywhere}
+#app>.adroom .cm-note{margin-bottom:16px;color:#d2d4da}
+#app>.adroom .adHeader{gap:12px;flex-wrap:wrap}
+#app>.adroom .adName small,#app>.adroom .status,#app>.adroom .miniAd .mini,#app>.adroom .statusBox small,#app>.adroom .cm-updated{font-size:14px}
+#app>.adroom .adName small{overflow-wrap:anywhere}
+#app>.adroom .status{border-radius:6px;margin-left:0}
+#app>.adroom .status.demo{color:#e1d5ad;background:#39352a}
+#app>.adroom .status.reviewed{background:#2a323a;color:#c8e0ef}
+#app>.adroom .cm-searchLog p{white-space:normal}
+#app>.adroom .cm-searchLog small{display:block;margin-top:12px}
+#app>.adroom .metric{gap:7px;border-radius:11px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#app>.adroom .metric b{font-weight:640;letter-spacing:-.04em}
+#app>.adroom .statusBox{background:#222326}
+#app>.adroom .statusBox small{line-height:1.54;word-break:keep-all}
+#app>.adroom .budgetVal{overflow-wrap:anywhere}
+#app>.adroom .track b{min-width:0;overflow-wrap:anywhere}
+#app>.adroom .log b{min-width:0}
+#app>.adroom .log span{overflow-wrap:anywhere;white-space:normal;max-width:38%}
+#app>.adroom .log small{font-size:13px}
+@media(max-width:1000px){
+ #app>.campaign .adGrid{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}
+ #app>.campaign .previewTitle .meta{font-size:13px}
+ #app>.adroom .adName{max-width:100%}
+}
+@media(max-width:800px){
+ #app>.campaign,#app>.adroom{padding-block:18px 44px}
+ #app>.campaign .adGrid{grid-template-columns:minmax(0,1fr)}
+ #app>.campaign .adPreview{position:static;padding-top:18px}
+ #app>.campaign .adPanel{gap:14px}
+ #app>.campaign .sectionhead,#app>.adroom .sectionhead{margin-bottom:16px}
+ #app>.campaign :is(input:not([type=checkbox]),select,textarea){font-size:16px;padding-inline:9px}
+ #app>.campaign .adButtons button{min-height:44px;padding-inline:12px}
+ #app>.campaign .sectionhead button.icon{width:37px;height:40px}
+ #app>.campaign .sectionhead button.soft{gap:5px}
+ #app>.campaign .field .cm-count{font-size:13px}
+ #app>.adroom .miniAd .mini{min-height:40px}
+}
+@media(max-width:620px){
+ #app>.campaign .channels button{font-size:14px;gap:5px}
+ #app>.campaign .adPanel h4,#app>.campaign .steps button,#app>.campaign .facts>div{font-size:14px}
+ #app>.campaign .adPanel h4{margin-bottom:6px}
+ #app>.campaign .cm-numbers{grid-template-columns:1.1fr 1.25fr .77fr}
+ #app>.campaign .duo>*{min-width:0}
+ #app>.adroom .sectionhead button,#app>.adroom .adHeader .tools button{font-size:14px}
+ #app>.adroom .statusBox small{font-size:14px}
+ #app>.adroom .metric{padding:14px 13px}
+ #app>.adroom .status{font-size:13px}
+ #app>.campaign .cm-help,#app>.campaign .cm-cost small,#app>.campaign .urlrow :is(small,button){font-size:13.5px}
+ #app>.campaign .urlrow button{min-height:36px}
+ #app>.campaign .adButtons{gap:6px}
+ #app>.campaign .adButtons button{font-size:14px}
+}
+@media(max-width:375px){
+ #app>.campaign .channels i{display:none}
+ #app>.campaign .steps button{font-size:13px}
+ #app>.campaign .duo:not(.cm-numbers){display:grid;grid-template-columns:minmax(0,1fr)}
+ #app>.campaign .cm-numbers{grid-template-columns:1fr 1fr}
+ #app>.campaign .cm-numbers .field:first-child{grid-column:1/-1}
+ #app>.campaign .sectionhead button,#app>.campaign .adButtons button,#app>.campaign .variations button{font-size:13px;padding-inline:8px}
+ #app>.campaign .sectionhead h2{font-size:18px}
+ #app>.adroom .sectionhead h2{font-size:19px}
+ #app>.adroom .adName small{font-size:13px}
+ #app>.adroom .sectionhead button{padding-inline:10px}
+}
+.cm-overage{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.cm-overage input{width:18px;height:18px;flex:none}
+@media(max-width:560px){
+ #app>.campaign .duo.cm-main{display:grid;grid-template-columns:minmax(0,1fr)}
+ #app>.campaign .adPanel .cm-main select{width:100%}
+}

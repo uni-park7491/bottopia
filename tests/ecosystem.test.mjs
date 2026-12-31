@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
+const page = readFileSync(new URL('../app/Support.tsx', import.meta.url), 'utf8');
 const about = readFileSync(new URL('../app/components/AboutPage.tsx', import.meta.url), 'utf8');
 const styles = readFileSync(new URL('../app/components/AboutPage.module.css', import.meta.url), 'utf8');
 

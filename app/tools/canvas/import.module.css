@@ -1,0 +1,8 @@
+dialog.dialog{width:min(410px,92vw);margin:auto;border:1px solid #3d4047;background:#191b20;color:#f9fafb;border-radius:18px;padding:24px;box-shadow:0 24px 90px #0006}
+.dialog::backdrop{background:#090a0ec9;backdrop-filter:blur(5px)}
+.dialog h2{font:600 21px/1.3 BotoUI,sans-serif;letter-spacing:-.04em;margin:0 0 14px;color:inherit}
+.dialog p{font:400 14px/1.55 BotoUI,sans-serif;color:#bec3cc;margin:8px 0;word-break:keep-all}
+.dialog p[role=alert]{color:#ffa9a0}
+.dialog div{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+.dialog div button{font:600 14px/1.3 BotoUI,sans-serif;color:white;background:#343841;border-radius:9px;padding:12px 15px;border:0;cursor:pointer}
+.dialog div button:last-child{background:#87b6ff;color:#0b1320}

@@ -16,29 +16,38 @@ let d=null,step=0,busy=false,progress='',error='',own=[],messageTimer,edit=struc
 function alertUser(s){let el=$('#status');el.hidden=false;el.textContent=s;clearTimeout(messageTimer);messageTimer=setTimeout(()=>el.hidden=true,4300)}
 function chrome(){
  const ready=!!d?.done,navIcons=['Store','MapPinned','Clapperboard','ClipboardCheck','ChartLine']
- $('#side').innerHTML=`<a class="logo" href="/" aria-label="Bottopia 홈"><i></i>Bottopia</a><div class="rail-label">광고 스튜디오</div><nav>${stages.map((s,n)=>`<button data-do="step${n}" class="${step===n?'current':''}" ${(busy&&n!==1)||(!ready&&n>1)||(n===1&&!d)?'disabled':''}>${ico(navIcons[n],19)}<span>${s}</span>${ready&&n<4&&step!==n?ico('Check',15):''}</button>`).join('')}</nav><div class="bottom">${btn('new','새 캠페인','Plus','quiet')}</div>`
- $('header').innerHTML=`<div class="crumb">${esc(d?.brief.brand||'새 캠페인')}${ico('ChevronRight',15)}<b>${stages[step]}</b></div><div class="right"><span class="state ${step===4?'sim':''}">${step===4?'가상 데이터':'공개 데모'} · 실제 지출 0원</span>${btn('log','데모 안내','Workflow','outline')}</div>`
+ $('header').innerHTML=`<a class="logo" href="/" aria-label="Bottopia 홈"><i></i>Bottopia</a>
+  <div class="links" role="navigation" aria-label="Bottopia"><a href="/">매장</a><a href="/#home">창작실</a><a href="/#canvas">캔버스</a><a href="/#explore">둘러보기</a><a href="/#promote">광고 편집</a><a href="/#ads">캠페인</a><a href="/#jobs">내 광고</a><span aria-current="page">광고 스튜디오</span></div>
+  <div class="right"><span class="state ${step===4?'sim':''}">${step===4?'가상 데이터':'공개 데모'} · 실제 지출 0원</span>${btn('log','데모 안내','CircleHelp','quiet')}${btn('new','새 캠페인','Plus','outline')}</div>`
+ $('#side').innerHTML=`<nav aria-label="광고 스튜디오 단계">${stages.map((s,n)=>`<button type="button" data-do="step${n}" class="${step===n?'current':''}" ${step===n?'aria-current="step"':''} ${(busy&&n!==1)||(!ready&&n>0)?'disabled':''}>${ico(navIcons[n],17)}<span>${s}</span></button>`).join('')}</nav>`
 }
 function field(k,t,v,n=30,type='text',min=1){
  return `<label>${t}<input autocomplete="off" name="${k}" value="${esc(v)}" type="${type}" ${type==='number'?'min="'+min+'" max="'+n+'" step="1"':'maxlength="'+n+'"'} ${k==='sellingPoint'?'':'required'}></label>`
 }
 function intro(){
  const b=edit
- main.innerHTML=`${title('어떤 손님을 만나고 싶으세요?','예시 매장으로 시작하거나 내 매장 정보를 넣어 보세요. 광고 2편을 비교하고 예산을 나눠 봅니다.',btn('example','예시 불러오기','RotateCcw','quiet'))}
+ main.innerHTML=`${title('어떤 손님을 만나고 싶으세요?','같은 상품으로 만든 광고 2편을 비교하고, 어느 쪽에 예산을 더 쓸지 정해 보세요.',btn('example','예시 불러오기','RotateCcw','quiet'))}
  <div class="split intro"><form id="brief" class="card">
  <div class="space"><h2>매장 정보</h2>${btn('clear','직접 입력','Pencil','quiet')}</div>
- <div class="fields"><div class="cols">${field('brand','매장명',b.brand,22)}${field('category','업종',b.category,24)}</div>
+ <div class="fields"><div class="cols">${field('brand','매장명',b.brand,24)}${field('category','업종',b.category,24)}</div>
  ${field('area','위치',b.area,36)}
  <div class="cols">${field('offer','홍보할 상품',b.offer,28)}${field('price','판매가 (원)',b.price,99999999,'number')}</div>
  ${field('sellingPoint','조건 또는 강점',b.sellingPoint,70)}
  <label class="goal">이번 광고의 목표<textarea name="goal" maxlength="160" rows="2" placeholder="언제, 어떤 고객을 몇 명 유치할까요?" required>${esc(b.goal)}</textarea></label></div>
  <details><summary>${ico('SlidersHorizontal',16)}<span id="budgetLabel"></span>${ico('ChevronDown',16)}</summary>
- <div class="cols">${field('budget','계획 예산 (원)',b.budget,99999999,'number')}${field('days','집행 기간 (일)',b.days,45,'number')}</div></details>
+ <div class="cols">${field('budget','계획 예산 (원)',b.budget,99999999,'number',0)}${field('days','집행 기간 (일)',b.days,45,'number')}</div></details>
  <button class="primary wide" type="submit">${ico('Sparkles')}광고 2편 만들기${ico('ArrowRight')}</button></form>
  <section class="assets"><div class="art" id="art"></div>
  <div class="photo-actions">${btn('upload','내 사진 추가','ImageUp','outline')}${btn('text','사진 없이 제작','Type','quiet')}</div>
- <div class="scope">${ico('Info',16)}<div>미리 제작한 예시 영상과 규칙 기반 시뮬레이션입니다. 공개 메뉴 비교는 회기역·경희대, 홍대입구, 강남역 주변 미용실의 전체 염색을 지원합니다. 입력하신 내용과 사진은 이 화면에서만 사용합니다.</div></div></section></div>`
+ <div class="scope">${ico('Info',16)}<div>보토 헤어는 미리 제작한 예시입니다. 직접 입력하면 이 기기에서 템플릿으로 무음 영상을 만듭니다. 성과는 가상 수치로 계산합니다.</div></div>
+ <div class="draft"><label><input type="checkbox" id="keepDraft" ${remember?'checked':''}>이 탭에서 이어 쓰기</label><small id="draftNote">${draftNote()}</small></div></section></div>`
  const f=$('#brief')
+ $('#keepDraft').onchange=e=>{
+   remember=e.target.checked
+   if(remember){saveDraft();if(remember&&location.search)history.replaceState(null,'',location.pathname)}
+   else forgetDraft()
+   updateDraftNote()
+ }
  f.oninput=e=>{
    const k=e.target.name;const old=edit[k];if(d){d=null;sim=null;chrome()};edit[k]=e.target.value
    if(k==='price')firstMargin=null
@@ -47,13 +56,14 @@ function intro(){
     if(edit.photo==='sample')edit.photo='none'
     if(['offer','category','price'].includes(k)&&(edit.sellingPoint===sample.sellingPoint||edit.sellingPoint===seedTerms)){edit.sellingPoint='';f.elements.sellingPoint.value=''}
    }
-   drawArt()
+   saveDraft();drawArt()
  }
  f.onsubmit=e=>{e.preventDefault();start().catch(fail)}
  f.addEventListener('invalid',e=>{if(e.target.closest('details'))e.target.closest('details').open=true},true)
  drawArt()
 }
 function drawArt(){
+ updateDraftNote()
  const b=edit,art=$('#art'),src=b.photo==='sample'?'look4.jpg':b.photo==='own'&&own[0]?own[0].src:''
  $('#budgetLabel').textContent='총 '+money(b.budget)+' · '+b.days+'일　예산과 기간 수정'
  art.className='art '+(src?'':'plain')
@@ -62,6 +72,8 @@ function drawArt(){
 }
 function freePhotos(){for(const x of own)URL.revokeObjectURL(x.src);own=[]}
 function reset(blank=false){
+ forgetDraft()
+ if(location.search||location.hash)history.replaceState(null,'',location.pathname)
  firstMargin=null;d=null;sim=null;error='';edit=structuredClone(sample);freePhotos()
  if(blank)Object.assign(edit,{brand:'',category:'',area:'',offer:'',price:'',goal:'',sellingPoint:'',photo:'none',demo:false})
  view(0)
@@ -71,27 +83,74 @@ $('#pics').onchange=async e=>{
  const files=[...e.target.files];e.target.value='';if(!files.length)return
  if(files.length>2||files.some(f=>f.size>18e6||!['image/jpeg','image/png','image/webp'].includes(f.type)))return alertUser('18MB 이하의 JPG, PNG, WebP 사진을 두 장까지 선택하세요.')
  const paths=files.map(f=>URL.createObjectURL(f))
- try{let arr=await Promise.all(paths.map(loadImage));if(step||busy)throw Error();freePhotos();own=arr;edit.photo='own';d=null;chrome();drawArt()}catch{paths.forEach(u=>URL.revokeObjectURL(u));alertUser('사진을 열지 못했습니다. 다른 파일을 선택하세요.')}
+ try{let arr=await Promise.all(paths.map(loadImage));if(step||busy)throw Error();freePhotos();own=arr;edit.photo='own';d=null;chrome();saveDraft();drawArt()}catch{paths.forEach(u=>URL.revokeObjectURL(u));alertUser('사진을 열지 못했습니다. 다른 파일을 선택하세요.')}
 }
 const fonts=()=>Promise.all(['550 16px Pre','800 16px DM','italic 600 36px Bodoni','italic 800 40px Barlow'].map(f=>document.fonts.load(f)))
 function spec(i){const {brief:b,ai:a}=d;return {brand:b.brand,area:b.area,offer:b.offer,price:money(b.price),hook:a['hook'+i],detail:a.detail,cta:a.cta,variant:i,sample:b.demo,period:d.plan.period,goal:b.goal,angle:a['angle'+i]}}
 const demoCopy={"insight": "비교 매장 4곳의 기본 예약가는 64,000~80,000원, 어깨선 아래 추가금은 10,000~32,000원입니다. 이용 장면과 가격 중 어느 쪽을 먼저 보여줄 때 화~목 오후 첫 방문 예약 수가 더 많은지 비교합니다.", "audience": "회기역 근처에서 화~목 오후 공강을 활용하려는 대학생", "rationale": "공강에 방문할 학생이 예약 전에 한눈에 확인할 수 있도록 페이스북 피드 첫 화면에 상품 사진과 가격을 보여줍니다.", "hookA": "햇살에 비친 브라운 빛", "hookB": "어깨까지 오는 머리는 얼마일까?", "detail": "어깨선까지 적용 · 커트 별도", "cta": "예약 문의하기", "angleA": "햇살 속 색감", "angleB": "기장별 비용", "channel": "fb"}
 const samples=[[{"name": "살롱인숲 회기역점", "priceKRW": 64000, "evidence": "베이직 전체염색 · 20% 할인 표기 · 60분 · 커트 별도 · 어깨선 아래 +30,000원", "url": "https://mamedene.com/shops/11884/products/440793/infos"}, {"name": "이즈헤어 본점", "priceKRW": 70000, "evidence": "전체염색 · 60분 · 커트 별도 · 어깨선 아래 +10,000원", "url": "https://mamedene.com/shops/4566/products/182600/infos"}, {"name": "나비헤어 회기역점", "priceKRW": 80000, "evidence": "전체염색 · 150분 · 커트 포함 · 어깨선 아래 +30,000원", "url": "https://mamedene.com/shops/7902/products/310878/infos"}, {"name": "SM헤어 경희대점", "priceKRW": 80000, "evidence": "여성 베이직 염색 · 20% 할인 표기 · 120분 · 커트 별도 · 어깨선 아래 +32,000원", "url": "https://mamedene.com/shops/2578/products/75184/infos"}], [{"name": "헤어더뷰 홍대입구역점", "priceKRW": 165000, "evidence": "톤업·톤앤톤 전체염색 · 90분", "url": "https://mamedene.com/shops/7716/products/315877/infos"}, {"name": "준오헤어 홍대1호점", "priceKRW": 207000, "evidence": "여성 맞춤 전체염색 · 60분", "url": "https://mamedene.com/shops/3664/products/136060/infos"}], [{"name": "에이치브라운헤어 강남역점", "priceKRW": 99000, "evidence": "여성 전체염색·두피보호제·샴푸 · 60분", "url": "https://mamedene.com/shops/1997/products/48553/infos"}, {"name": "살롱더무드 강남역점", "priceKRW": 100000, "evidence": "전체염색 · 90분", "url": "https://mamedene.com/shops/8412/products/325753/infos"}, {"name": "무로 강남점", "priceKRW": 108000, "evidence": "여성 전체염색 · 90분", "url": "https://mamedene.com/shops/18156/products/602187/infos"}]]
+// Only keep a bounded list of plain form fields and numbers when explicitly enabled.
+const draftKey='bottopia-ad-brief-v1'
+const textLimits={brand:24,category:24,area:36,offer:28,sellingPoint:70,goal:160}
+const cleanField=(value,max)=>typeof value==='string'?value.replace(/[\x00-\x1f\x7f]/g,' ').slice(0,max):''
+const validAmount=(n,min=0,max=99999999)=>Number.isSafeInteger(n)&&n>=min&&n<=max
+let remember=false,missingPhoto=false
+function draftNote(){
+ if(missingPhoto&&edit.photo==='none')return '사진은 저장하지 않습니다. 다시 선택해 주세요.'
+ return remember?'입력값과 예산 저장 중 · 사진 제외 · 해제하면 삭제':'매장 정보와 예산만 저장합니다. 사진은 제외됩니다.'
+}
+function updateDraftNote(){
+ if($('#draftNote'))$('#draftNote').textContent=draftNote()
+ if($('#keepDraft'))$('#keepDraft').checked=remember
+}
+function forgetDraft(){
+ remember=false;missingPhoto=false
+ try{sessionStorage.removeItem(draftKey)}catch{}
+}
+function saveDraft(){
+ if(!remember)return
+ const data={price:edit.price,budget:edit.budget,days:edit.days,margin:firstMargin,photo:edit.photo}
+ for(const [k,n] of Object.entries(textLimits))data[k]=cleanField(edit[k],n)
+ try{sessionStorage.setItem(draftKey,JSON.stringify(data))}
+ catch{forgetDraft();updateDraftNote();alertUser('이 브라우저에서는 임시 저장이 제한됩니다.')}
+}
+function readDraft(){
+ try{
+  const data=JSON.parse(sessionStorage.getItem(draftKey))
+  if(!data||!Object.keys(textLimits).every(k=>typeof data[k]==='string'))return
+  for(const [k,n] of Object.entries(textLimits))edit[k]=cleanField(data[k],n)
+  edit.price=validAmount(data.price,1)?data.price:''
+  edit.budget=validAmount(data.budget)?data.budget:0
+  edit.days=validAmount(data.days,1,45)?data.days:7
+  firstMargin=validAmount(data.margin)?data.margin:null
+  edit.photo=data.photo==='sample'?'sample':'none'
+  missingPhoto=data.photo==='own';remember=true
+ }catch{}
+}
 const query=new URLSearchParams(location.search)
 const integer=(key,min=1)=>/^\d{1,8}$/.test(query.get(key))&&Number(query.get(key))>=min?Number(query.get(key)):null
 let firstMargin=integer('margin',0)
-edit.budget=integer('budget')||edit.budget
+edit.budget=integer('budget',0)??edit.budget
 if(integer('price')&&integer('price')!==sample.price){
  edit.price=integer('price')
  edit.sellingPoint='어깨선까지 '+money(edit.price)+' · 커트 별도'
 }
+const store=new URLSearchParams(location.hash.slice(1))
+const hasStore=Object.keys(textLimits).some(k=>store.get(k)?.trim())
+if(hasStore){
+ for(const [key,max] of Object.entries(textLimits))edit[key]=cleanField(store.get(key),max).trim()
+ edit.category=edit.category||sample.category
+ edit.photo='none'
+ edit.price=integer('price')||''
+ history.replaceState(null,'',location.pathname+location.search)
+}else if(!['budget','price','margin'].some(k=>query.has(k)))readDraft()
 const seedTerms=edit.sellingPoint
 function info(){
  modalShow('광고 스튜디오 데모',`<p>실제 결제나 게시 없이 캠페인의 흐름을 살펴보세요.</p>
- ${row('상권 분석','3개 상권에서 수집한 공개 메뉴의 당시 가격입니다. 실시간 검색을 하지 않습니다.')}
+ ${row('상권 분석','회기역·경희대, 홍대입구, 강남역 미용실의 전체 염색 가격을 비교합니다. 공개 메뉴에서 수집한 당시 가격입니다.')}
  ${row('광고 소재','보토 헤어는 가상 매장입니다. 기본 예시는 미리 제작한 영상입니다. 입력을 바꾸면 브라우저에서 규칙과 템플릿으로 무음 광고를 구성합니다.')}
  ${row('성과 실험','예시 수치를 바꾸면 다음 회차에 사용할 예산을 계산합니다. 매체 집행이나 수익 예측은 포함하지 않습니다.')}
- ${row('입력 정보','직접 입력한 정보와 사진은 이 기기에서만 처리합니다. 페이지를 새로고침하면 편집 내용은 사라집니다.')}
+ ${row('입력 정보','‘이 탭에서 이어 쓰기’를 켜면 매장 정보와 예산만 이 탭에 저장합니다. 체크를 해제하거나 새 캠페인을 시작하면 삭제됩니다. 사진, 소재, 성과 실험은 저장하지 않습니다.')}
  <small>예시 사진 · Unsplash / @nazinamari · Tile Merchant Ireland</small>`)
 }
 function fail(){busy=false;alertUser('미리보기를 준비하지 못했습니다. 새로고침 후 다시 시도해 주세요.');chrome()}
@@ -195,7 +254,7 @@ function review(){
  ${row('방문 희망 시간',esc(p.period))}${row('첫 시험 지면',c.network+'　/　'+c.name)}
  ${row('매체 목표','도착 페이지 유입 → '+p.kind+' 및 결제 대조')}
  ${row('예정 기간',p.start+' — '+p.end+'　('+p.days+'일)')}
- ${row('예산 상한',`<strong>${money(p.budget)}</strong>　·　초기 A/B 균등 배분`)}
+ ${row('예산 상한',`<strong>${money(p.budget)}</strong>　·　${p.budget?'초기 A/B 균등 배분':'광고비 없는 게시물 시험'}`)}
  <div class="fine">고객상은 광고 문구를 정하는 가설입니다. 매체의 실제 타겟 옵션과 추적 설정은 계정에서 확인해야 합니다.</div></section>
  <section class="stack"><div class="card checks"><div class="space"><h2>광고 세트 2개</h2></div>
  ${pair.map((i,n)=>`<div class="set"><b class="letter">${i}</b><div><strong>${esc(a['hook'+i])}</strong><small>세로형 · 15초</small></div><b>${money(n?Math.floor(p.budget/2):Math.ceil(p.budget/2))}</b></div>`).join('')}</div>
@@ -208,7 +267,7 @@ function editPlan(){
  modalShow('집행 조건 수정',`<p>변경한 조건으로 가상 성과가 초기화됩니다. 영상은 유지됩니다.</p><form id="tweak" class="fields">
  <label>지면<select name="channel">${Object.entries(Engine.channel).map(([k,c])=>`<option value="${k}" ${k===p.channel?'selected':''}>${c.name}</option>`).join('')}</select></label>
  ${field('region','노출 지역',p.region,60)}${field('description','소재 타겟',p.description,170)}
- <div class="cols">${field('budget','예산 (원)',p.budget,99999999,'number')}${field('days','기간 (일)',p.days,45,'number')}</div>
+ <div class="cols">${field('budget','예산 (원)',p.budget,99999999,'number',0)}${field('days','기간 (일)',p.days,45,'number')}</div>
  ${field('start','시작일',p.start,10,'date')}
  <button class="primary" type="submit">적용하기</button><p id="formerror"></p></form>`)
  $('#tweak input[name=start]').min=Engine.today()
@@ -217,7 +276,7 @@ function editPlan(){
  try{
  if(!f.region.trim()||!f.description.trim()||!/^\d{4}-/.test(f.start)||f.start>'9998-12-31')throw Error('지역, 타겟과 날짜를 확인해 주세요.')
  d.plan={...p,...f,budget:+f.budget,days:+f.days,end:Engine.addDays(f.start,+f.days-1)}
- Object.assign(edit,{budget:+f.budget,days:+f.days}); Object.assign(d.brief,{budget:+f.budget,days:+f.days});sim=null;modal.close();view(3)
+ Object.assign(edit,{budget:+f.budget,days:+f.days}); Object.assign(d.brief,{budget:+f.budget,days:+f.days});saveDraft();sim=null;modal.close();view(3)
  }catch(err){$('#formerror').textContent=err.message}}
 }
 const cases=['B안 우세','A안 우세','둘 다 손실','추적 누락','목표 달성']
@@ -237,6 +296,10 @@ function caseLabels(p){
 function simulation(){
  if(!sim)setCase(0)
  const p=d.plan
+ if(!p.budget){
+  main.innerHTML=title('광고비 없이 먼저 시험해 보세요.','현재 계획 예산은 0원입니다. 매체에 광고를 집행하지 않습니다.',btn('step3','검토안으로','ArrowLeft','quiet'))+`<div class="split"><section class="card"><h2>두 편을 번갈아 올려 보세요</h2>${row('첫 번째 주','A안을 매장 소식이나 소셜 계정에 게시하세요.') }${row('두 번째 주','같은 요일과 시간대에 B안을 게시하세요.') }${row('비교 방법','게시물마다 다른 문의 문구를 쓰고, 실제 결제로 이어진 건수를 기록하세요.')}<div class="actions">${btn('step2','두 편 다시 보기','Film','outline')}</div></section><section class="card focus"><h2>유료 광고도 비교해 볼까요?</h2><p>검토안에서 예산을 1원 이상으로 변경하면 가상 지출과 전환을 입력해 다음 배분을 시험할 수 있습니다.</p><div class="actions">${btn('edit','가상 예산 설정','Pencil','primary')}</div></section></div>`
+  return
+ }
  const labels=caseLabels(p)
  main.innerHTML=title('클릭이 많으면 예산도 늘릴까요?','가상 실험입니다. 값을 바꾸면 결제 비용과 남은 예산 배분이 바뀝니다.',btn('step3','검토안으로','ArrowLeft','quiet'))+`
  <div class="simbar"><div class="tabs">${labels.map((s,n)=>n===4&&!p.target?'':btn('case'+n,s,'',sim.n===n?'chosen':'')).join('')}</div><b>가상 예산　${money(p.budget)}</b></div>
@@ -283,7 +346,7 @@ async function onAction(k){
  if(k.startsWith('step')){if(k==='step0'&&d){edit=structuredClone(d.brief);if(edit.photo==='own'&&!own.length)edit.photo='none'}return view(Number(k.slice(-1)))}
  if(k==='clear'||k==='new'||k==='example')return reset(k!=='example')
  if(k==='upload')return $('#pics').click()
- if(k==='text'){d=null;chrome();freePhotos();edit.photo='none';return drawArt()}
+ if(k==='text'){d=null;chrome();freePhotos();edit.photo='none';saveDraft();return drawArt()}
  if(k==='retry'){if(edit.photo==='own'&&!own.length)return view(0);return start().catch(fail)}
  if(k==='edit')return editPlan()
  if(k.startsWith('case')){setCase(Number(k.slice(-1)));return simulation()}

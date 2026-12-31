@@ -54,9 +54,9 @@ test('topic, format and normalized text filters compose; empty input restores al
   assert.ok(filterResources(feed.items,'all','all','  ＧｉｔＨｕｂ  ').length > 0);
 });
 
-test('new sections are reachable on desktop and mobile, without shifting upload labels', () => {
+test('retired navigation goes to Studio and the member tools label stays aligned', () => {
   for(const file of ['app/components/SiteHeader.tsx','app/components/MobileApp.tsx']) {
-    const ui=read(file); assert.match(ui,/href="\/resources"|'\/resources'/); assert.match(ui,/href="\/fun"|'\/fun'/);
+    const ui=read(file); assert.ok(ui.includes('/#home') && ui.includes('/ads') && ui.includes('/tools'));
   }
   const header=read('app/components/SiteHeader.tsx');
   assert.match(header,/labels\[locale\]\[7\]/);

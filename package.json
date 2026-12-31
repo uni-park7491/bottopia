@@ -10,7 +10,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint . --ignore-pattern .next",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "prebuild": "node web-studio/build.cjs",
+    "predev": "node web-studio/build.cjs",
+    "studio": "node web-studio/build.cjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "1.2.7",
