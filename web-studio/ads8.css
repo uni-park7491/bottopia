@@ -1,0 +1,81 @@
+/* Ad requests and artwork share a paper work surface. */
+#app>.dx-wrap,.bm{font-variant-numeric:tabular-nums;letter-spacing:-.015em}
+.dx-wrap{--dxCard:#fff;--dxMute:#60615c;--dxEdge:#deded8}
+#app>.dx-wrap{width:min(1150px,92%);padding-top:clamp(22px,3.1vw,44px)}
+.dx-wrap .dx-heading{margin-bottom:24px}
+.dx-wrap .dx-heading h1,.bm .bm-top h1{font-size:clamp(26px,2.45vw,36px);line-height:1.22;font-weight:700;letter-spacing:-.04em}
+.dx-wrap .dx-heading p{font-size:14px;line-height:1.5;margin-top:7px}
+.dx-wrap .dx-box,.dx-wrap .dx-price,.dx-wrap .dx-showcase{border-radius:14px}
+.dx-wrap h2,.bm h2{font-size:20px;line-height:1.32;letter-spacing:-.03em;font-weight:700}
+.dx-wrap h3,.dx-wrap b,.bm .bm-selected{font-weight:600}
+.dx-wrap :is(input:not([type=checkbox],[type=file]),select,textarea){border-radius:8px;font-weight:400;font-size:16px}
+.dx-wrap .dx-choice,.dx-wrap .dx-light,.dx-wrap .dx-primary,.dx-wrap .dx-dark,.dx-wrap .dx-drop{border-radius:9px}
+.dx-wrap .dx-choice[aria-pressed=true]{border-color:#282620;color:#24231e;box-shadow:none;background:#ffefb6}
+.dx-wrap .dx-choice[aria-pressed=true]::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.dx-wrap .dx-inline-error{color:#a12918;font-size:14px;font-weight:500;margin:5px 0 0}
+.dx-wrap .dx-inline-error + .dx-pair{margin-top:14px}
+.dx-wrap .dx-progress i,.dx-wrap .dx-tag{font-weight:600}
+.dx-wrap .dx-tag{font-size:13px;padding:3px 9px;border-radius:5px}
+.dx-wrap .dx-cost .dx-total strong{font-weight:700;letter-spacing:-.035em}
+.dx-wrap .dx-cost .dx-funds .dx-choice{min-height:39px;padding:7px 4px;gap:5px}
+.dx-wrap .dx-cost .dx-funds .dx-choice::before{content:none}
+.dx-wrap .dx-job>div,.dx-wrap .dx-item>span,.dx-wrap .dx-item{min-width:0}
+.dx-wrap .dx-job .dx-item b{white-space:normal;overflow-wrap:anywhere}
+.bm .bm-buttons button,.bm .bm-save,.bm .bm-controls :is(select,input){border-radius:8px}
+.bm .bm-guide,.bm .bm-legal,.bm .bm-warning,.bm .bm-caption{font-size:13px;line-height:1.5}
+.bm-controls .bm-end{margin-top:14px}
+.adroom .sectionhead,.campaign .sectionhead{flex-wrap:wrap}
+.adroom .sectionhead h2,.campaign .sectionhead h2{font-size:28px;font-weight:700;display:flex;align-items:center;gap:10px;letter-spacing:-.035em}
+.adroom .adName,.adroom .adName>div,.adroom .log b,.campaign .adPanel{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.adroom .metric{font-variant-numeric:tabular-nums;transition:border-color .14s ease}
+.adroom .metric.active{background:#22211e;border-color:#d6ff63}
+.adroom .budgetVal,.adroom .adName,.adroom .log{flex-wrap:wrap}
+.adroom .barChart small,.adroom .monitor .row small,.adroom .metric small{font-size:14px}
+.adroom .metric.active small,.adroom .metric:hover small{color:#d6ff63}
+.adroom .barChart .track i{transition:width .18s ease}
+.adroom .barChart .track:nth-of-type(2) i{background:#afbfcd}
+.adroom .barChart .track div{height:9px}
+.campaign input[aria-invalid=true]{border-color:#ff9e8d}
+.campaign .steps button:disabled{cursor:default}
+.adroom .sectionhead .dx-tag{background:#202b3d;border:1px solid #718847;color:#d6ff63;font-size:13px;letter-spacing:0;border-radius:6px;padding:5px 8px}
+@media(max-width:800px){
+ .bm .bm-end{position:static;border-top:1px solid var(--rule);padding:16px 0 0}
+ .bm .bm-stage{top:var(--top);scroll-margin-top:var(--top)}
+ .bm .bm-controls input,.bm .bm-controls select,.campaign .adPanel input,.campaign .adPanel select,.campaign .adPanel textarea{font-size:16px}
+ .bm .bm-switch button,.bm .bm-foot button,.bm .bm-top button{font-size:14px;min-height:40px}
+ .bm .bm-controls :is(input,select){scroll-margin-bottom:18px}
+ .adroom .sectionhead h2,.campaign .sectionhead h2{font-size:22px}
+ .adroom #adSelect{order:3;max-width:none;width:100%}
+ .adroom .adHeader .tools{flex-wrap:wrap}
+ .adroom .measures button.metric{white-space:normal;overflow-wrap:anywhere;text-align:left;min-width:0}
+ .adroom .measures .metric b{font-size:clamp(18px,5vw,23px)}
+}
+@media(max-width:560px){
+ #app>.dx-wrap{width:92%;padding-top:22px}
+ .dx-wrap .dx-heading{margin-bottom:18px}
+ .dx-wrap .dx-heading p,.dx-wrap .dx-price small,.dx-wrap .dx-box small{font-size:13px}
+ .dx-wrap .dx-box,.dx-wrap .dx-price{padding:18px 15px;border-radius:12px}
+ .dx-wrap .dx-field{font-size:14px}
+ .dx-wrap .dx-row,.dx-wrap .dx-check{min-width:0}
+ .dx-wrap .dx-progress span{gap:5px}
+ .dx-wrap .dx-cash input#dx-budget{width:119px}
+ .dx-wrap .dx-funds .dx-choice{font-size:13px}
+ .dx-wrap .dx-choices .dx-choice{min-height:44px;gap:6px;padding:8px 4px}
+ .dx-wrap .dx-total{flex-wrap:wrap}
+ .adroom .sectionhead .primary,.campaign .sectionhead .soft{padding:8px 12px;min-height:40px}
+ .adroom .sectionhead h2,.campaign .sectionhead h2{font-size:20px;gap:7px}
+ .adroom .sectionhead h2 .dx-tag{font-size:12px;padding:4px 6px}
+ .adroom .log span{min-width:0}
+ .bm .bm-selected{font-size:14px}
+ .bm .bm-switch button{font-size:13px;min-height:36px}
+}
+@media(max-width:370px){
+ .bm .bm-strip{flex-wrap:wrap;gap:6px}.bm .bm-switch button{padding-inline:7px}
+ .bm .bm-buttons button{font-size:13px;padding-inline:6px}
+ .bm .bm-top h1{font-size:23px}
+}
+@media(max-width:800px) and (max-height:720px){.bm .bm-stage{position:static}}
+
+/* Match secondary type to the editor without losing the status on small screens. */
+.adroom .adHeader .adName small,.adroom .adHeader .adName .status{font-size:12px;line-height:1.45}
+@media(max-width:359px){.adroom .adHeader .adName>div{min-width:0}.adroom .adHeader .adName small{white-space:normal;overflow-wrap:anywhere}}

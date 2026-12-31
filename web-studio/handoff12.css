@@ -1,0 +1,33 @@
+/* Local plan → campaign → store ledger */
+#app>.adroom .h12-plan,#app>.adroom .h12-warning,.dx-wrap .h12-spend{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+ gap:12px 20px;margin:0 0 17px;padding:14px 18px;border-radius:12px;
+ background:#1d2020;border:1px solid #373b3a;overflow-wrap:anywhere
+}
+#app>.adroom .h12-plan:empty{display:none}
+#app>.adroom .h12-plan>div:first-child{flex:1 1 240px;min-width:0}
+.h12-plan small,.h12-plan strong{display:block}
+.h12-plan small{color:#bfc4c1;font-size:13px;letter-spacing:0}
+.h12-plan strong{font-size:16px;margin-top:2px;font-weight:610}
+.h12-plan .h12-actions{display:flex;gap:8px;flex-wrap:wrap}
+#app>.adroom .h12-actions button,#app>.adroom .h12-warning button{min-height:42px;white-space:normal;padding:10px 12px;font-size:14px}
+#app>.adroom .h12-actions button:last-child{color:#d6ff63;border-color:#57663a}
+#app>.adroom .h12-warning{color:#ffdc99;border-color:#695237;background:#29231d}
+.h12-warning span,.h12-spend span{flex:1 1 190px;min-width:0}
+.dx-wrap .h12-spend{font-size:14px;margin-top:14px;gap:8px 12px;padding:10px 14px}
+.dx-wrap .h12-spend b,.dx-wrap .h12-spend .dx-text{color:var(--dxGold);white-space:normal}
+.dx-wrap .h12-receipt,.dx-wrap .h12-job-nav{flex-wrap:wrap;gap:5px 14px}
+.dx-wrap .h12-job-nav button,.dx-wrap .h12-job-links button{white-space:normal;line-height:1.3;min-height:42px}
+.dx-wrap aside .h12-note{color:#b9bcbf;font-size:13px;line-height:1.55;margin-top:9px}
+@media(max-width:740px){
+ #app>.adroom .h12-plan{padding:14px}
+ .h12-plan .h12-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app>.adroom .h12-actions button{padding:9px 5px;gap:5px;overflow-wrap:anywhere}
+ #app>.adroom .h12-actions button:last-child{grid-column:1/-1}
+ .dx-wrap .h12-job-nav{gap:8px;justify-content:flex-start}
+ .dx-wrap .dx-job .h12-job-links button{flex:1 1 105px;min-width:0}
+}
+
+/* Leave room to read all nine digits and both separators even at 320px. */
+.dx-wrap .dx-price .dx-cash input#dx-budget{width:120px;padding-inline:6px;font-variant-numeric:tabular-nums}
+.dx-wrap .dx-cost .dx-cash{margin-inline-start:auto;flex:none}

@@ -1,5 +1,6 @@
+/* The root is a standalone document and must leave the React router. */
+/* eslint-disable @next/next/no-html-link-for-pages */
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import styles from './privacy.module.css';
 import { operatorEmail, operatorMailto } from '../../lib/contact';
 
@@ -105,7 +106,7 @@ export default function PrivacyPage() {
         <p>Authentication cookies maintain your session and local storage remembers your language. We have not installed advertising pixels or Google Analytics in the site code. Membership is for people aged 14 or older, subject to any higher consent age and guardian-consent requirements in your jurisdiction.</p>
         <p>Privacy and account requests: <a href={operatorMailto}>{operatorEmail}</a>. Where applicable, you may also exercise data portability rights or complain to your local privacy regulator.</p>
       </section>
-      <Link href="/" className={styles.back}>홈 피드로 돌아가기 →</Link>
+      <a href="/" className={styles.back}>매장 홈으로 돌아가기 →</a>
     </main>
   );
 }

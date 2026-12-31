@@ -1,0 +1,59 @@
+/* Bottopia. The same lime as the public upload and explore actions. */
+:root{--accent11:#d6ff63;--on11:#151b09;--note11:0px;--sun:var(--accent11);--lime:var(--accent11);--bg:#101113;--h9gap:clamp(18px,1.5625vw,20px)}
+body[data-page]{background:var(--bg)}
+#bar .bt-mark .ten-sign{filter:none}
+#bar .bt-end .v6-bot .sv-face{filter:none}
+#bar .bt-end .bt-jobs svg{color:var(--accent11)}
+#bar .bt-end .bt-jobs:hover{border-color:#d6ff637a}
+#bar .ten-news{box-shadow:inset 0 0 0 1px #ffffff12;color:#f3f4f1}
+#bar .ten-news i{box-shadow:0 0 5px #d6ff6335;background:var(--accent11)}
+#bar .ten-avatar{border-color:#ffffff35}
+#bar .ten-avatar:hover{border-color:var(--accent11)}
+#bar .bt-dropdown{max-height:calc(100svh - 150px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.short11{margin-top:4px;padding-top:9px;border-top:1px solid #ffffff12}
+.short11>small{padding-inline:14px;display:block;color:#a3a5ab;font-size:12px;font-weight:520;margin-bottom:5px}
+#bar .short11 .bt-option{height:40px;font-size:14px;font-weight:500;gap:10px}
+#bar .short11 .bt-option>:first-child{width:22px;height:22px;flex-shrink:0;display:grid;place-items:center}
+#bar .short11 .bt-option>svg:last-child{margin-left:auto;opacity:.54}
+#bar .bt-option:hover,#bar .bt-option:focus-visible{background:#ffffff0e;color:var(--accent11)}
+#bar .bt-option:hover>svg,#bar .bt-option:focus-visible>svg{color:var(--accent11)}
+#ten-note{background:radial-gradient(ellipse at 48% 118%,#354125 0,#151912 38%,#0b0c0d 77%)}
+#ten-note::after{background:linear-gradient(90deg,transparent,#6b8b304a 27%,#d6ff63b8 52%,#7697354a 75%,transparent)}
+.ten-promo svg.ten-sign{filter:drop-shadow(0 0 5px #c7ff6577)}
+.ten-promo b{background:#f3f5f1;color:#151812}
+.ten-promo span{color:#d6d9ce}
+.ten-hero .ten-copy h1{font-weight:545;letter-spacing:-.05em;gap:.165em}
+.ten-copy h1 span{background:linear-gradient(180deg,#fff 28%,#fff 55%,#d7d9d5 88%);background-clip:text}
+.ten-copy .ten-sign{filter:drop-shadow(0 0 3px #f6ffc7a6) drop-shadow(0 0 13px #a8d83793)}
+.ten-copy .ten-eyes{filter:drop-shadow(0 0 3px #f7ffe0)}
+.ten-hero .ten-white{background:linear-gradient(#e0ff8a,var(--accent11) 56%,#bce852);color:var(--on11);font-weight:635;box-shadow:inset 0 1px 1px #f1ffd2aa,0 3px 15px #080f0d1a}
+.ten-white:hover{filter:brightness(1.06)}
+.ten-hero .ten-credit{font-weight:520}
+.ten-scrim{background:radial-gradient(ellipse at 50% 55%,#080b0d91,transparent 68%),linear-gradient(180deg,#090c1238,#1015194d 40%,#070a0d99)}
+.ten-hero .ten-pause{background:#0a0d1091}
+.ten-dot[aria-pressed=true] span{background:var(--accent11)}
+.ten-belt{background:linear-gradient(115deg,#1c1e20,#1b1d20 48%,#272e21 78%,#1d201c);border-color:#ffffff10}
+.ten-strips img{border-color:#bdc6b9}
+.ten-belt .ten-blue{background:var(--accent11);color:var(--on11);font-weight:620}
+.ten-belt .ten-blue:hover{background:#e4ff9b}
+.sv-face .sv-eyes{filter:drop-shadow(0 0 3px #fff9);fill:white}
+body[data-page] button:focus-visible,button.art:focus-visible{outline:2px solid var(--accent11);outline-offset:2px}
+body[data-page=studio] #ten-note{display:none}
+@media(min-width:926px){
+ body[data-page=studio]:has(#ten-note){--note11:43px}
+ body[data-page=studio] #ten-note{display:flex}
+ .bt-front .h9-stage{margin-top:32px}
+ .ten-hero{min-height:380px}
+ .ten-hero .ten-white{width:clamp(285px,26cqw,404px)}
+ .ten-hero .ten-copy{padding-top:2.6cqw}
+ .ten-hero .ten-copy h1{margin-bottom:.36em}
+ #h9-reel .ten-choice{flex-basis:clamp(408px,40vw,512px)}
+ #h9-reel .ten-choice .ten-shot{border-radius:10px}
+ #h9-reel .ten-choice .ten-enter{opacity:0;transform:translateY(4px);transition:opacity .16s,transform .16s}
+ #h9-reel .ten-choice:is(:hover,:focus-visible) .ten-enter{opacity:1;transform:none}
+ .bt-front .h9-stage .h9-arr{opacity:0;transition:opacity .16s}
+ .bt-front .h9-stage:is(:hover,:focus-within) .h9-arr:not(:disabled){opacity:1}
+}
+@media(min-width:1600px){#h9-reel .ten-choice{flex-basis:clamp(512px,32vw,650px)}}
+@media(max-width:925px){#bar .bt-dropdown{max-height:calc(100svh - 154px)}}
+@media(prefers-reduced-motion:reduce){.ten-shot img,.ten-shot video,.ten-white,.ten-dot span,.ten-enter{transition:none!important}}

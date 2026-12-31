@@ -1,3 +1,5 @@
+/* The root is a standalone document and must leave the React router. */
+/* eslint-disable @next/next/no-html-link-for-pages */
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -50,8 +52,8 @@ export default function WorkDetail({ id }: { id: string }) {
     } else setCopyError(true);
   }
 
-  if (failed === 'not-found') return <main className="work-detail-state"><p>404 / LOST TRANSMISSION</p><h1>PROJECT<br />NOT FOUND.</h1><Link href="/">RETURN TO WORK ↗</Link></main>;
-  if (failed === 'unavailable') return <main className="work-detail-state" role="alert"><p>작품을 불러오지 못했습니다. 연결을 확인하고 다시 시도해주세요.</p><button onClick={() => { setFailed(null); setRetry(value => value + 1); }}>다시 불러오기</button><Link href="/">RETURN TO WORK ↗</Link></main>;
+  if (failed === 'not-found') return <main className="work-detail-state"><p>404 / LOST TRANSMISSION</p><h1>PROJECT<br />NOT FOUND.</h1><a href="/">RETURN TO WORK ↗</a></main>;
+  if (failed === 'unavailable') return <main className="work-detail-state" role="alert"><p>작품을 불러오지 못했습니다. 연결을 확인하고 다시 시도해주세요.</p><button onClick={() => { setFailed(null); setRetry(value => value + 1); }}>다시 불러오기</button><a href="/">RETURN TO WORK ↗</a></main>;
   if (!work) return <main className="work-detail-state"><p>BOTTOPIA / RECEIVING PROJECT</p><h1>LOADING<br />WORLD...</h1></main>;
 
   const year = new Date(work.createdAt).getFullYear();
@@ -95,6 +97,6 @@ export default function WorkDetail({ id }: { id: string }) {
         <CommunityPanel key={work.id} workId={work.id} locale="ko" isDemo={false} />
       </article>
     </section>
-    <footer className="case-footer"><Link href="/">← ALL WORK</Link><Link href="/about#contact">START A PROJECT ↗</Link></footer>
+    <footer className="case-footer"><a href="/">← ALL WORK</a><Link href="/about#contact">START A PROJECT ↗</Link></footer>
   </main>;
 }

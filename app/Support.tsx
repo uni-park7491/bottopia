@@ -2,9 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import AboutPage from './components/AboutPage';
-import HomeHero from './components/HomeHero';
 import { usePathname } from 'next/navigation';
-import CreatorArchive from './components/CreatorArchive';
 import RecruitmentBoard from './components/RecruitmentBoard';
 import { useSiteLocale } from './useSiteLocale';
 import { operatorEmail, operatorMailto } from '../lib/contact';
@@ -120,11 +118,7 @@ export default function Home() {
     <main>
 
 
-      {section === 'feed' && <>
-        <link rel="preload" href="/api/works" as="fetch" crossOrigin="anonymous" />
-        <HomeHero locale={locale} />
-        <section className="worlds-hub section-page" id="work"><CreatorArchive locale={locale} /></section>
-      </>}
+
 
       {section === 'community' && <RecruitmentBoard />}
 

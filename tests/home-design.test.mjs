@@ -4,15 +4,22 @@ import { readFileSync } from 'node:fs';
 
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 
-test('public entry points coexist with the creator archive and isolated tools', () => {
-  const hero = read('app/components/HomeHero.tsx');
-  assert.match(hero, /빈자리, 광고로/);
-  for (const target of ['#work', '/tools', '/community','/ads','#calculator']) assert.ok(hero.includes('href="' + target + '"'));
-  assert.match(hero, /<a href="\/tools"/);
-  assert.match(hero, /<LocalCalculator locale=/);
-  assert.match(hero, /<video[^>]+preload="none"[^>]+playsInline controls/);
-  assert.doesNotMatch(hero, /autoPlay/);
-  for (const file of ['films/goblin.webp','films/goblin.mp4','ads/look4.jpg','ads/look7.jpg','films/serum.webp']) {
+test('the public root serves the complete Studio document without the old archive', () => {
+  const handler = read('app/route.ts');
+  assert.match(handler, /web-studio\/index.generated.html/);
+  assert.match(handler, /text\/html/);
+  assert.match(JSON.parse(read('package.json')).scripts.prebuild, /studio\/build.cjs/);
+  const home=read('web-studio/local.js'), studio=read('web-studio/app.js');
+  assert.match(home,/빈자리, 광고로/);
+  assert.match(home,/loc-feature/);
+  assert.match(home,/href="\/ads"/);
+  assert.match(home,/controls playsinline preload="metadata"/);
+  for(const screen of ['home','local','canvas','studio','explore','library','jobs','ads','promote','batch']) assert.ok(studio.includes("'"+screen+"'"));
+  for(const path of ['/tools','/tools?tab=canvas','/tools?tab=audio','/tools?tab=scenes','/privacy','/profile']) assert.ok(studio.includes('href="'+path+'"'));
+  assert.doesNotMatch(studio, /CreatorArchive|\/api\/works/);
+  for(const title of ['손익 계산','매장 정보','빈자리 안내','결과 기록','지점 비교'])assert.ok(home.includes(title));
+  for(const {file} of Object.values(JSON.parse(read('web-studio/media.json')))) assert.ok(readFileSync(new URL('../web-studio/'+file,import.meta.url)).length>1000);
+  for(const file of ['films/goblin.webp','films/goblin.mp4','ads/look4.jpg','ads/look7.jpg']) {
     const size = readFileSync(new URL('../public/' + file, import.meta.url)).length;
     assert.ok(size > 1024 && size < (file.endsWith('.mp4') ? 20000000 : 350000));
   }
@@ -32,7 +39,14 @@ test('guest ad studio is static, restricts network access and keeps links local'
   assert.match(read('app/tools/page.tsx'), /if \(!user\) redirect/);
 });
 
-test('home responds to compact screens and reduced motion', () => {
-  const css = read('app/home-design.css');
-  for (const check of ['max-width:760px','max-width:380px','prefers-reduced-motion:reduce','repeat(2,1fr)']) assert.ok(css.includes(check));
+test('studio has responsive controls, real editing modules and gesture handling', () => {
+  const css=read('web-studio/local.css');
+  assert.match(css,/@media/);
+  assert.match(css,/prefers-reduced-motion/);
+  assert.match(read('web-studio/graph.js'), /contextmenu/);
+  const builder=read('web-studio/build.cjs');
+  for(const moduleName of ['graph','intent','batch','agent','studio14','local','handoff','adfilm14']) assert.ok(builder.includes(moduleName));
+  const catalog=JSON.parse(read('web-studio/models.json'));
+  assert.ok(catalog.some(x=>x.kind==='image') && catalog.some(x=>x.kind==='video'));
+  assert.equal(new Set(catalog.map(x=>x.id)).size,catalog.length);
 });

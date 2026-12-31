@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import BottopiaPage from '../page';
+import BottopiaPage from '../Support';
 
 const sections = ['original', 'community', 'ecosystem', 'about'] as const;
 type Section = (typeof sections)[number];
