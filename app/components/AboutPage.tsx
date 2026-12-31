@@ -92,7 +92,7 @@ export default function AboutPage({ locale, onInquiry }: { locale: Locale; onInq
           <a className={styles.email} href={operatorMailto}>{operatorEmail}</a>
         </div>
       </section>
-      <footer className={styles.footer}><span>© {new Date().getFullYear()} BOTTOPIA</span><a href="https://www.instagram.com/bot.topia/" target="_blank" rel="noreferrer">{t.social} ↗</a></footer>
+      <footer className={styles.footer}><span>© BOTTOPIA</span><a href="https://www.instagram.com/bot.topia/" target="_blank" rel="noreferrer">{t.social} ↗</a></footer>
     </div>
   );
 }

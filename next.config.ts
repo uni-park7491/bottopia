@@ -3,6 +3,10 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
   allowedDevOrigins: ['127.0.0.1'],
+  async rewrites() {
+    // The guest studio is a standalone client-only document outside the authenticated workspace.
+    return { beforeFiles: [{ source: '/ads', destination: '/ads/index.html' }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [{ source: '/:path*', headers: [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
