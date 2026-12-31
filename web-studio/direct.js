@@ -72,13 +72,26 @@ function dxOpen(n=-1,art=null){
  if(!dxState)dxState=dxNew();
  dxStep=0;go('order');
 }
+// Convert only reviewed catalog media into the portable data URL used by ad
+// drafts. Saved plans can then be reopened after an asset version changes.
+async function dxCatalogData(src) {
+ if(dxImg(src)||dxVideo(src))return src;
+ if(typeof src!=='string'||!src.startsWith('/boto/')||!Object.values(raw).includes(src))throw Error('unknown media');
+ const res=await fetch(src,{mode:'same-origin',credentials:'omit',redirect:'error'});
+ if(!res.ok)throw Error('media unavailable');
+ const file=await res.blob();
+ if(!file.size||file.size>10000000)throw Error('media size');
+ const data=await dxData(file);
+ if(!dxImg(data)&&!dxVideo(data))throw Error('media format');
+ return data;
+}
 async function dxExample(n){
  const a=dxAds()[n];if(!a||dxBusy)return;
  dxBusy=true;
  try{
   const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
   let data;
-  try{if(!await btMeeting.cover(n,canvas))throw Error();data=canvas.toDataURL('image/jpeg',.93)}catch{data=n===0?raw.walk:n===2?raw.pack:get(a[1]).poster}
+  try{if(!await btMeeting.cover(n,canvas))throw Error();data=canvas.toDataURL('image/jpeg',.93)}catch{data=await dxCatalogData(n===0?raw.walk:n===2?raw.pack:get(a[1]).poster)}
   const x=dxNew();
   Object.assign(x,{sample:n,template:n,goal:a[4],industry:a[2],sector:a[5],headline:dxTxt(canvas.dataset.headline||a[5],200),isExample:true,image:data,reference:a[3]});
   dxState=x;dxStep=0;go('order');
@@ -88,7 +101,9 @@ async function takeArt(id){
  const a=get(id);if(!a||dxBusy)return;
  dxBusy=true;
  try{
-  const src=a.blob?await dxData(a.blob):a.src;
+  const selectedRoute=route,dialog=pop.firstElementChild;
+  const src=a.blob?await dxData(a.blob):await dxCatalogData(a.src);
+  if(route!==selectedRoute||pop.firstElementChild!==dialog)return;
   if(!dxImg(src)&&!dxVideo(src))throw Error('media');
   const n=id==='walk'?0:id==='serum'?2:dxAds().findIndex(row=>row[1]===id);
   const x=dxNew();

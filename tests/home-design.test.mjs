@@ -59,3 +59,26 @@ test('canvas includes exact built-in asset URLs alongside local uploads', () => 
   assert.match(app, /src:raw\[id\]/);
   assert.ok(JSON.parse(read('web-studio/media.json'))['27']);
 });
+
+test('ad handoff accepts only exact catalog assets and produces portable data URLs', async () => {
+  const {runInNewContext}=await import('node:vm');
+  const src=read('web-studio/direct.js');
+  const actions=[];
+  const raw={city:'/boto/city-a1.mp4',image:'/boto/photo-a2.webp'};
+  const parse=runInNewContext(src.slice(src.indexOf('const dxImg='),src.indexOf('const dxData='))+
+    src.slice(src.indexOf('async function dxCatalogData('),src.indexOf('async function dxExample('))+';dxCatalogData',{
+    raw,
+    async fetch(url,options){
+      actions.push(url);
+      assert.equal(options.mode,'same-origin');
+      assert.equal(options.redirect,'error');
+      return {ok:true,blob:async()=>new Blob(['example'],{type:url===raw.city?'video/mp4':'image/webp'})};
+    },
+    dxData:async file=>'data:'+file.type+';base64,'+Buffer.from(await file.arrayBuffer()).toString('base64')
+  });
+  assert.match(await parse(raw.city),/^data:video\/mp4;base64,/);
+  assert.match(await parse(raw.image),/^data:image\/webp;base64,/);
+  await assert.rejects(parse('/boto/not-in-catalog.webp'));
+  await assert.rejects(parse('https://example.org/test.mp4'));
+  assert.deepEqual(actions,[raw.city,raw.image]);
+});
