@@ -66,7 +66,12 @@
       all: t('전체 선택','Select all'), select:t('선택','Select'),
       send: t('스튜디오에서 열기', 'Open in Studio')
     };
-    const assets = (config.assets || []).filter(a => a && /^(?:data:(?:image|video)\/|blob:)/i.test(a.src));
+    // Production media are emitted as fingerprinted URLs. Only accept exact
+    // entries in the build manifest, alongside local uploads and inline previews.
+    const assets = (config.assets || []).filter(a => a && typeof a.src === 'string' && (
+      /^(?:data:(?:image|video)\/|blob:)/i.test(a.src) ||
+      (Object.hasOwn(raw, a.id) && a.src === raw[a.id] && a.src.startsWith('/boto/'))
+    ));
     const library = new Map(assets.map(a => [a.id, a]));
     const defaultId = library.has(config.selectedId) ? config.selectedId : (library.has('27') ? '27' : assets[0]?.id || '');
     const templates = [

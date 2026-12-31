@@ -50,3 +50,12 @@ test('studio has responsive controls, real editing modules and gesture handling'
   assert.ok(catalog.some(x=>x.kind==='image') && catalog.some(x=>x.kind==='video'));
   assert.equal(new Set(catalog.map(x=>x.id)).size,catalog.length);
 });
+
+test('canvas includes exact built-in asset URLs alongside local uploads', () => {
+  const graph = read('web-studio/graph.js');
+  const app = read('web-studio/app.js');
+  assert.match(graph, /Object.hasOwn\(raw, a.id\) && a.src === raw\[a.id\]/);
+  assert.match(graph, /library.has\('27'\)/);
+  assert.match(app, /src:raw\[id\]/);
+  assert.ok(JSON.parse(read('web-studio/media.json'))['27']);
+});
