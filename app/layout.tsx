@@ -13,21 +13,21 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'BOTTOPIA — AI Film & Creator Network',
-  description: 'AI 필름 작품과 제작 과정을 공개하고, 크리에이터와 협업 및 프로젝트로 연결되는 BOTTOPIA 네트워크입니다.',
+  title: 'Bottopia Studio | 광고 스튜디오와 AI 창작 도구',
+  description: '매장 광고의 손익을 계산하고 광고 제작과 성과 비교를 체험하세요. 봇토피아 창작 도구에서 이미지와 영상을 만들고 크리에이터들의 작품도 만나보세요.',
   icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
   appleWebApp: { capable:true, title:'BOTTOPIA', statusBarStyle:'default' },
   openGraph: {
-    title: 'BOTTOPIA — Worlds in Motion',
-    description: 'An open AI film portfolio and creator network for sharing process, finding collaborators, and starting projects.',
+    title: 'Bottopia Studio | 광고 스튜디오와 AI 창작 도구',
+    description: '광고 스튜디오를 로그인 없이 체험하고, AI 창작 도구와 봇토피아 오리지널 작품을 만나보세요.',
     type: 'website',
-    images: [{ url: '/og.png', width: 1672, height: 941, alt: 'BOTTOPIA — We Build Worlds That Move' }],
+    images: [{ url: '/films/goblin.webp', width: 1280, height: 720, alt: '봇토피아 오리지널 · 도깨비 〈짚신〉' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'BOTTOPIA — Worlds in Motion',
-    description: 'An open AI film portfolio and creator network for sharing process, finding collaborators, and starting projects.',
-    images: ['/og.png'],
+    title: 'Bottopia Studio | 광고 스튜디오와 AI 창작 도구',
+    description: '광고 스튜디오를 로그인 없이 체험하고, AI 창작 도구와 봇토피아 오리지널 작품을 만나보세요.',
+    images: ['/films/goblin.webp'],
   },
 };
 
