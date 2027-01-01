@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import AdminCoupons from './AdminCoupons';
 import { validCreditBalance, type CreditMember } from '../../credits/types';
 import { GrantIntentTracker, grantDefinitelyRejected, readStoredGrant, serializeGrant, validGrantInput, type GrantIntent, type GrantInput } from './grant-intent';
 
@@ -123,10 +124,20 @@ export default function AdminCredits({ actorId }: { actorId: string }) {
   }
 
   return <main className="credits-shell">
-    <header className="credits-heading"><p className="credits-eyebrow">BOTTOPIA STUDIO · 관리자</p><h1>크레딧 지급</h1><p>회원을 확인한 뒤 크레딧을 지급하세요. 지급 내역은 회원의 지갑에 기록됩니다.</p><nav className="credits-links" aria-label="관리 메뉴"><Link href="/credits">내 크레딧으로 ↗</Link><Link href="/profile">내 프로필</Link></nav></header>
+    <header className="credits-heading"><p className="credits-eyebrow">BOTTOPIA STUDIO · 관리자</p><h1>크레딧 관리</h1>
+      <p>쿠폰을 발행하거나 회원을 찾아 직접 지급하세요. 적립 내역은 회원 지갑에 기록됩니다.</p>
+      <nav className="credits-links" aria-label="관리 메뉴">
+        {/* The Studio root is a standalone HTML route. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/#credits">스튜디오 계정</a>
+        <Link href="/credits">내 크레딧</Link><Link href="/admin/settlement">정산 내역</Link>
+        <a href="#direct-grant">회원 직접 지급</a><Link href="/profile">내 프로필</Link>
+      </nav>
+    </header>
+    <AdminCoupons actorId={actorId} />
     {restoring && <p className="credits-status" role="status">이전 지급 요청을 확인하는 중…</p>}
     {storageError && <div className="credits-receipt" role="alert"><p>{storageError}</p><button type="button" onClick={() => window.location.reload()}>페이지 다시 확인</button></div>}
-    <div className="credits-admin-grid">
+    <div className="credits-admin-grid" id="direct-grant">
       <section className="credits-card" aria-labelledby="credit-member-title"><h2 id="credit-member-title">1. 회원 확인</h2><form className="credits-form" onSubmit={lookup} aria-busy={busy === 'lookup'}><label>회원 ID 또는 @아이디<input name="member" required maxLength={64} autoComplete="off" spellCheck={false} value={query} disabled={locked} onChange={event => { startEditing(); setQuery(event.target.value); setMember(null); setLookupMessage(''); }} placeholder="UUID 또는 @creator" /><small>로그인 이메일 대신 회원 ID나 공개 아이디로 확인합니다.</small></label><button type="submit" disabled={locked || !query.trim()}>{busy === 'lookup' ? '확인 중…' : '회원 확인'}</button></form>{lookupMessage && <p className="credits-status" role="status">{lookupMessage}</p>}
         {member && <div className="credits-recipient"><h3>{member.displayName}</h3><p>@{member.handle}</p><dl><div><dt>회원 ID</dt><dd><code>{member.id}</code></dd></div><div><dt>사용 가능 / 생성 예약</dt><dd>{number(member.availableCredits)} C / {number(member.reservedCredits)} C</dd></div></dl></div>}
         {uncertain && pending && <div className="credits-recipient"><h3>이전 지급 요청</h3><dl><div><dt>지급 대상 회원 ID</dt><dd><code>{pending.input.userId}</code></dd></div><div><dt>요청 ID</dt><dd><code>{pending.requestId}</code></dd></div></dl></div>}

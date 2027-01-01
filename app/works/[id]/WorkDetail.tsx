@@ -97,6 +97,6 @@ export default function WorkDetail({ id }: { id: string }) {
         <CommunityPanel key={work.id} workId={work.id} locale="ko" isDemo={false} />
       </article>
     </section>
-    <footer className="case-footer"><a href="/">← ALL WORK</a><Link href="/about#contact">START A PROJECT ↗</Link></footer>
+    <footer className="case-footer"><a href="/">← ALL WORK</a><Link href="/#request">START A PROJECT ↗</Link></footer>
   </main>;
 }
