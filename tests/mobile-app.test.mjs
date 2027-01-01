@@ -21,7 +21,7 @@ test('manifest installs one same-origin app with real correctly sized PNG icons'
 
 test('mobile navigation has touch targets, safe-area clearance and active-page state', () => {
   const ui=read('app/components/MobileApp.tsx'),css=read('app/mobile-app.css');
-  assert.match(ui,/const paths = \['\/', '\/tools', '\/#home', '\/ads', '\/profile'\]/);
+  assert.match(ui,/const paths = \['\/#explore', '\/tools', '\/#board', '\/#ads', '\/profile'\]/);
   assert.match(ui,/aria-current=\{active/);
   assert.match(css,/safe-area-inset-bottom/);
   assert.match(css,/min-height:48px/);
@@ -31,7 +31,7 @@ test('mobile navigation has touch targets, safe-area clearance and active-page s
 test('mobile navigation keeps secondary links and offline support without install UI', () => {
   const ui=read('app/components/MobileApp.tsx');
   assert.doesNotMatch(ui,/beforeinstallprompt|requestInstall|mobile-install-help|앱 설치|Install app|安装应用|アプリ追加/);
-  for (const path of ['/#home','/ads','/tools','/profile']) assert.ok(ui.includes(path));
+  for (const path of ['/#board','/#ads','/tools','/profile']) assert.ok(ui.includes(path));
   assert.match(ui,/serviceWorker\.register\('\/sw\.js'/);
   assert.match(ui,/offline && <p className="app-network-notice"/);
   assert.match(read('app/tools/canvas/canvas-shell.css'),/body:has\(\.creative-tools\.is-canvas-tool\).*\.mobile-extra-links.*display:none/);

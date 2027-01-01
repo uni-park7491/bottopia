@@ -94,7 +94,7 @@ export default function CreditWallet({ userId }: { userId: string }) {
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a href="/#credits">스튜디오 계정</a>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href="/tools">캔버스로 ↗</a><Link href="/profile">내 프로필</Link>
+      <a href="/#board">캔버스로 ↗</a><Link href="/profile">내 프로필</Link>
       {wallet?.canManageCredits && <Link href="/admin/credits">크레딧 관리 ↗</Link>}
     </nav></header>
     <section className="credits-wallet" aria-label="크레딧 잔액" aria-busy={loading}>

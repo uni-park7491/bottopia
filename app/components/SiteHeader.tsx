@@ -9,12 +9,12 @@ import { localeOptions } from '../i18n';
 import { useSiteLocale, saveLocale } from '../useSiteLocale';
 
 const labels = {
-  ko: ['매장', '창작실', '이미지', '영상', '캔버스', '광고', '둘러보기', '회원 창작 도구'],
-  en: ['Local', 'Studio', 'Image', 'Video', 'Canvas', 'Ads', 'Explore', 'Member tools'],
-  zh: ['门店', '创作室', '图片', '视频', '画布', '广告', '探索', '会员工具'],
-  ja: ['店舗', 'スタジオ', '画像', '動画', 'キャンバス', '広告', '探索', '会員ツール'],
+  ko: ['광고', '이미지', '영상', '캔버스', '스튜디오', '둘러보기', 'API · MCP', '회원 창작 도구'],
+  en: ['Ads', 'Image', 'Video', 'Canvas', 'Studio', 'Explore', 'API · MCP', 'Member tools'],
+  zh: ['广告', '图片', '视频', '画布', '创作室', '探索', 'API · MCP', '会员工具'],
+  ja: ['広告', '画像', '動画', 'キャンバス', 'スタジオ', '探索', 'API · MCP', '会員ツール'],
 };
-const paths = ['/', '/#home', '/#image', '/#video', '/#canvas', '/ads', '/#explore'];
+const paths = ['/#ads', '/#image', '/#video', '/#board', '/#director', '/#explore', '/#connect'];
 export default function SiteHeader() {
   const locale = useSiteLocale();
   useEffect(() => { document.documentElement.lang = localeOptions.find(x => x.code === locale)?.htmlLang || locale; }, [locale]);

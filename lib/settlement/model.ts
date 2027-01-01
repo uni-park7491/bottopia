@@ -9,6 +9,11 @@ export const statusLabels = { draft: '초안', verified: '증빙 확인', void: 
 export const pendingLabels = { submitting: '접수 중', queued: '대기 중', running: '생성 중', unknown: '공급자 확인 필요' } as const;
 export type Period = { from: string; to: string };
 export type Amounts = Record<keyof typeof amountLabels, number>;
+// Money actually charged or received must be entered explicitly. Never reset an edited order.
+export function initialAmounts(order: Amounts | null) {
+  return Object.fromEntries(amountKeys.map(key => [key, order ? String(order[key]) :
+    key === 'fee' || key === 'received' ? '' : '0']));
+}
 export type Entry = Amounts & {
   order_ref: string; day: string; label: string; status: keyof typeof statusLabels; evidence: string;
 };
