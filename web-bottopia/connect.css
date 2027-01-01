@@ -1,0 +1,64 @@
+.cl-connect{--cl-link:var(--lime,#c8f45d);--cl-muted:#adb1b8;--cl-line:#33353b;word-break:keep-all;overflow-wrap:anywhere}
+.cl-connect .row{gap:12px;flex-wrap:wrap}
+.cl-connect .row h1,.cl-connect .row h2,.cl-connect h3{margin:0;letter-spacing:-.04em}
+.cl-connect small,.cl-connect [data-file],.cl-connect .cl-note,.cl-connect [data-list]{font-size:13px;line-height:1.65;color:var(--cl-muted)}
+.cl-badge{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#d4d7da}
+.cl-badge:before{content:"";display:block;height:7px;width:7px;border-radius:50%;background:var(--cl-link)}
+.cl-connect .cl-downloads{margin:24px 0 10px}
+.cl-connect .cl-downloads .row{min-height:43px}
+.cl-connect .cl-keys>a.primary{margin-top:14px}
+.cl-connect .cl-downloads p{margin:12px 0 2px}
+.cl-connect .cl-body{display:grid;grid-template-columns:minmax(295px,.82fr) minmax(0,1.6fr);align-items:start;gap:18px;margin:24px 0 60px}
+.cl-connect .panel{min-width:0}
+.cl-connect .cl-keys form,.cl-connect .cl-keys>p{margin-top:20px}
+.cl-connect .cl-keys label{min-width:0}
+.cl-connect .cl-keys input,.cl-connect .cl-keys select{width:100%;min-width:0}
+.cl-connect .cl-keys .cl-note{margin-bottom:0}
+.cl-connect #cl-permission{margin:-2px 0 2px;font-size:13px;line-height:1.6}
+.cl-connect .cl-divider{border-top:1px solid var(--cl-line);padding:16px 0 12px;margin-top:24px}
+.cl-connect h3{font-size:16px}
+.cl-connect .cl-key{padding:12px 0;border-bottom:1px solid var(--cl-line)}
+.cl-key>div{flex:1;min-width:145px}
+.cl-key strong{display:block;color:#f3f4f6;font-size:15px}
+.cl-connect [data-secret]:not([hidden]){margin-top:16px;display:grid;gap:10px;padding:14px;background:#20241c;border:1px solid #485039;border-radius:12px;font-size:14px;color:var(--cl-link)}
+.cl-connect [data-revoke],.cl-connect [data-refresh],.cl-connect [data-copy]{min-height:34px;padding:5px 10px;font-size:13px}
+.cl-connect [data-revoke]:hover{color:#ffaba6}
+.cl-connect .cl-guide>h2{margin:0 0 16px}
+.cl-connect .cl-guide .actions{gap:6px;padding-bottom:16px;border-bottom:1px solid var(--cl-line)}
+.cl-connect [data-guide]{padding:8px 12px;min-height:38px;border-radius:9px;letter-spacing:-.02em;font-size:14px}
+.cl-connect [data-guide][aria-pressed=true]{background:var(--cl-link);border-color:var(--cl-link);color:#151710}
+.cl-connect .cl-guide p{margin:16px 0;line-height:1.7;font-size:14px}
+.cl-connect .cl-snippet{padding:10px 14px 13px;background:#0f1012;border:1px solid #303237;border-radius:12px;margin:12px 0}
+.cl-connect .cl-snippet strong{font-size:13px;font-weight:600;color:#dfe1e6}
+.cl-connect .cl-snippet pre{white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;line-height:1.65;margin:12px 0 0;color:#c2c9d1;font-size:13px;tab-size:2;max-height:340px;overflow:auto}
+.cl-connect .cl-snippet code{font:inherit}
+.cl-connect .cl-link{display:inline-block;color:var(--cl-link);margin:4px 0;font-size:14px}
+.cl-connect .cl-warning{padding:12px 16px;color:#f6c884;background:#29241d;border-radius:10px}
+@media(max-width:900px){.cl-connect .cl-body{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:660px){
+  .cl-connect .cl-downloads{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .cl-connect .panel{padding:16px}
+  .cl-connect [data-guide]{font-size:13px;min-height:40px}
+  .cl-connect .cl-snippet{padding:10px 12px}
+  .cl-connect .cl-keys input,.cl-connect .cl-keys select{font-size:16px}
+  .cl-connect .cl-snippet .row strong{flex:1}
+  .cl-connect [data-copy],.cl-connect [data-revoke],.cl-connect [data-refresh]{min-height:40px}
+}
+.cl-connect [hidden],.cl-connect [data-status]:empty{display:none!important}
+.cl-connect .cl-guide ol{padding-left:20px;margin:20px 0;display:grid;gap:10px;line-height:1.65;font-size:15px;color:#dedfe2}
+.cl-connect .cl-guide li::marker{color:var(--cl-link);font-weight:600}
+.cl-connect .cl-downloads small{display:block}
+.cl-connect .cl-downloads .cl-link{font-size:13px;margin-top:6px}
+.cl-connect .cl-downloads :is(.button,button){font-size:14px;padding-inline:14px;min-height:39px}
+.cl-connect [data-secret] button{font-size:13px;min-height:36px;padding-inline:11px}
+.cl-connect .cl-body :is(h2,h3){line-height:1.32}
+.cl-connect [data-status]{font-size:14px;line-height:1.6}
+.cl-connect .cl-key:first-child{padding-top:0}
+.cl-connect .cl-keys form{margin-top:16px}
+.cl-connect .cl-keys select{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px){
+ .cl-connect h2{font-size:19px}
+ .cl-connect .cl-guide ol{font-size:14px}
+ .cl-connect .cl-downloads .row{gap:8px}
+ .cl-connect .cl-downloads :is(.button,button){font-size:13px;padding-inline:10px}
+}
