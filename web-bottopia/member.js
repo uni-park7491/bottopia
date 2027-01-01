@@ -3,13 +3,23 @@ function clearLoginRoute(){try{sessionStorage.removeItem('cl-next')}catch{}}
 const returnPage=()=>{let next;try{next=sessionStorage.getItem('cl-next')}catch{}return /^(ads|board|connect|image|video|anime|director|request|explore|credits)$/.test(next)?next:'credits'}
 export async function login(root,ctx){
  if(ctx.member){ctx.go(returnPage());return}
+ // Keep the PKCE verifier and the OAuth callback on the same host.
+ if(location.hostname==='www.bottopia.studio'){
+  location.replace('https://bottopia.studio/?continue='+returnPage()+'#login')
+  return
+ }
+ const resumed=new URLSearchParams(location.search).get('continue')
+ if(resumed&&/^(ads|board|connect|image|video|anime|director|request|explore|credits)$/.test(resumed)){
+  try{sessionStorage.setItem('cl-next',resumed)}catch{}
+  history.replaceState(null,'','/#login')
+ }
  const flags=await ctx.api(endpoint)
  if(!ctx.active())return
  const next=returnPage()
  function render(join=false){
   const social=[['google','Google'],['apple','Apple'],['kakao','Kakao'],['naver','NAVER']].filter(([k])=>flags[k])
-  root.innerHTML=`<section class="narrow"><h1>${join?'계정 만들기':'로그인'}</h1>
-   ${social.map(([id,label])=>`<button class="oauth" data-provider="${id}">${label}로 계속하기</button>`).join('')}
+  root.innerHTML=`<section class="narrow member-login"><h1>${join?'계정 만들기':'로그인'}</h1>
+   ${social.map(([id,label])=>`<button class="oauth" data-provider="${id}">${id==='apple'?'Apple로 로그인':label+'로 계속하기'}</button>`).join('')}
    ${flags.email?`<div class="divider">이메일로 ${join?'가입':'로그인'}</div>
    <form class="form" id="email" method="post">
     <label>이메일<input required type="email" name="email" autocomplete="email" maxlength="320"></label>
@@ -44,13 +54,14 @@ export async function login(root,ctx){
 export async function mountAccount(root,ctx,page){
  const {member,api,active,toast,go}=ctx
  if(!member){go('login');return}
- if(page==='ops'&&member.owner){location.assign('/admin/credits');return}
- root.innerHTML=`<section class="narrow"><h1>내 계정</h1>
+ if(page==='ops'&&member.owner){location.replace('/admin/settlement');return}
+ root.innerHTML=`<section class="narrow member-login"><h1>내 계정</h1>
   <div class="panel form"><p>사용 가능한 크레딧</p><h2 id="balance" aria-live="polite">확인 중…</h2><p id="hold"></p>
-  <a class="button" href="/credits">크레딧 내역 ↗</a></div>
+  <div class="wallet-actions"><a class="button primary" href="/credits#coupon">쿠폰 등록</a>
+  <a class="button" href="/credits">이용 내역 ↗</a></div></div>
   <button id="uuid" title="회원 UUID 복사">UUID ⧉</button><a class="button" href="/profile">내 프로필 ↗</a>
   <a class="button primary" href="#board">캔버스 열기</a><a class="button" href="/tools?tab=canvas">저장한 프로젝트와 창작 도구 ↗</a>
-  ${member.owner?'<a class="button" href="/admin/credits">크레딧 지급 관리 ↗</a>':''}
+  ${member.owner?'<div class="member-ops"><h2>운영 관리</h2><a href="/admin/settlement">운영 정산 ↗</a><a href="/admin/credits#coupons">쿠폰 발행 · 중지 ↗</a><a href="/admin/credits">크레딧 지급 ↗</a></div>':''}
   <button id="out">로그아웃</button></section>`
  root.querySelector('#uuid').onclick=async()=>{try{await navigator.clipboard.writeText(member.id);toast('UUID를 복사했습니다.')}catch{window.prompt('회원 UUID',member.id)}}
  root.querySelector('#out').onclick=async e=>{

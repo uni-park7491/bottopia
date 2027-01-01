@@ -1,5 +1,6 @@
 import { createServerSupabaseClient } from '../../../../lib/supabase/server';
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from '../../../../lib/supabase/config';
+import { providerAvailability } from '../../../../lib/auth-availability';
 import { authProviders } from '../../../../lib/auth-providers';
 import { callbackOrigin, safeReturnPath } from '../../../../lib/auth-policy';
 import { readJsonObject, sameSiteMutation } from '../../../../lib/request-policy';
@@ -14,24 +15,17 @@ async function options() {
   if (isSupabaseConfigured) {
     try {
       const res = await fetch(new URL('/auth/v1/settings', supabaseUrl), {
-        headers: { apikey: supabaseAnonKey }, next: { revalidate: 120 }, signal: AbortSignal.timeout(3500)
+        headers: { apikey: supabaseAnonKey }, next: { revalidate: 60 }, signal: AbortSignal.timeout(3500)
       });
       if (res.ok) settings = await res.json();
     } catch { /* Keep the previously configured social sign-in paths available. */ }
   }
-  const ext = settings?.external;
-  return {
-    google: isSupabaseConfigured && (ext?.google ?? enabled('google')) === true,
-    kakao: isSupabaseConfigured && (ext?.kakao ?? enabled('kakao')) === true,
-    naver: isSupabaseConfigured && enabled('naver'),
-    apple: ext?.apple === true, email: ext?.email === true,
-    signup: ext?.email === true && settings?.disable_signup === false,
-  };
+  return providerAvailability(isSupabaseConfigured, settings, enabled);
 }
 export async function GET() { return json(await options()); }
 
 export async function POST(request: Request) {
-  if (!sameSiteMutation(request, process.env.NEXT_PUBLIC_SITE_URL)) return json({ error: '요청 출처를 확인해 주세요.' }, 403);
+  if (!request.headers.get('origin') || !sameSiteMutation(request, process.env.NEXT_PUBLIC_SITE_URL)) return json({ error: '요청 출처를 확인해 주세요.' }, 403);
   if (!isSupabaseConfigured) return unavailable();
   const data = await readJsonObject(request, 4096);
   if (!data || typeof data.action !== 'string') return json({ error: '요청을 확인해 주세요.' }, 400);

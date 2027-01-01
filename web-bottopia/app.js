@@ -32,6 +32,7 @@ async function route(){
  dispose?.();dispose=null
  const prior=current
  current=location.hash.slice(1)||(location.pathname==='/login'?'login':'start')
+ if(current==='contact')current='request'
  if(current==='canvas')current='board'
  if(current==='ad')current='ads'
  if(current==='models')current='explore'

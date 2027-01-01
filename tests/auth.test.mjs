@@ -42,7 +42,7 @@ test('immutable owner ID takes priority even for email-less users', () => {
   assert.equal(isSiteOwner(user, 'someone-else', user.email), false);
 });
 test('provider ordering and Naver OIDC identifier', () => {
-  assert.deepEqual(authProviders.map(p => p.provider), ['google', 'custom:naver', 'kakao']);
+  assert.deepEqual(authProviders.map(p => p.provider), ['google', 'custom:naver', 'kakao', 'apple']);
 });
 test('owner-enabled Kakao login does not depend on stale deployment flags', () => {
   assert.equal(authProviders.find(p => p.id === 'kakao').enabled, true);
@@ -59,3 +59,16 @@ for (const provider of authProviders) {
     assert.deepEqual(payload.options.queryParams, provider.id === 'google' ? { prompt: 'select_account' } : undefined);
   });
 }
+
+import { providerAvailability } from '../lib/auth-availability.ts';
+test('Apple follows actual Supabase settings on both login surfaces, independent of deploy flags', () => {
+  const upstream = { external: {apple:true, google:true, email:true, kakao:true}, disable_signup:false };
+  assert.equal(providerAvailability(true, upstream, () => false).apple, true);
+  for (const setting of [null, {}, {external:{apple:false}}, {external:{apple:'true'}}])
+    assert.equal(providerAvailability(true, setting, () => true).apple, false);
+  assert.equal(providerAvailability(false, upstream, () => true).apple, false);
+  assert.equal(providerAvailability(true, {...upstream,disable_signup:true}, () => false).signup,false);
+  assert.equal(providerAvailability(true, upstream, () => false).signup,true);
+  const callback = oauthOptions(authProviders.find(p=>p.id==='apple'),'https://bottopia.studio','/credits#coupon','ko');
+  assert.equal(new URL(callback.options.redirectTo).searchParams.get('next'),'/credits#coupon');
+});

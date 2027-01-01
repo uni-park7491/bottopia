@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         <p className={styles.eyebrow}>BOTTOPIA STUDIO · PRIVACY</p>
         <h1>개인정보처리방침</h1>
         <p>작품을 공유하는 공간에서, 내 정보가 어떻게 사용되는지 안내합니다.</p>
-        <p className={styles.notice}>시행일: 2026년 9월 13일 · 문의: {operatorEmail}</p>
+        <p className={styles.notice}>시행일: 2026년 9월 13일 · 기능 설명 갱신 2027년 1월 1일 · 문의: {operatorEmail}</p>
         <nav aria-label="문서 언어"><a href="#korean">한국어</a><a href="#english">English summary</a></nav>
       </header>
       <article id="korean" lang="ko">
@@ -36,6 +36,8 @@ export default function PrivacyPage() {
             <li><strong>프로필:</strong> 직접 입력한 표시 이름, 아이디, 소개, 지역, 사용 도구, 소셜 링크, 웹사이트 주소, 프로필 사진과 협업 가능 상태를 저장합니다. 공개 이메일 기능이 제공되는 경우에는 별도로 입력하고 공개를 선택한 이메일만 공개합니다.</li>
             <li><strong>작품과 활동:</strong> 업로드한 영상·표지, 제목, 설명, 프롬프트, 제작 도구, 게시 상태, 댓글, 좋아요와 생성 시각을 콘텐츠 표시와 회원 활동 관리에 사용합니다. 업로드는 부여된 권한 범위에서 이용할 수 있습니다.</li>
             <li><strong>문의:</strong> 문의 양식이나 이메일로 전달한 이름, 회신 연락처, 문의 내용 및 직접 제공한 프로젝트 정보를 문의 응대에 사용합니다.</li>
+            <li><strong>Apple 로그인</strong>을 선택하면 Apple의 회원 식별자와 제공된 이메일을 로그인에 이용합니다. 이메일 가리기를 선택하면 중계 주소를 받을 수 있습니다. 기존 계정에 연결되지 않은 경우 별도의 회원으로 가입될 수 있습니다.</li>
+            <li><strong>쿠폰과 크레딧</strong>은 회원 식별자, 발행·등록 시각, 쿠폰 식별자와 지급·사용 기록을 적립 처리와 중복 사용 방지에 이용합니다. 운영자는 광고 주문의 정산을 위해 주문번호, 증빙 참조, 금액 및 변경 이력을 관리합니다.</li>
             <li><strong>접속과 보안:</strong> 서버 요청 처리 과정에서 IP 주소, 요청 시각, 브라우저·기기 및 오류 정보가 호스팅·인증 서비스에 의해 처리될 수 있습니다. 자체 요청 횟수 제한에는 계정 식별자 또는 IP 주소를 비밀키로 변환한 값을 사용합니다.</li>
           </ul>
           <p>회원 기능 제공과 요청 이행, 동의받은 공개, 부정 이용 방지 및 적용되는 법령상 의무 이행에 필요한 범위로 처리를 제한합니다. 선택 정보는 입력하지 않아도 됩니다. 로그인에 필요한 정보 제공을 거절하면 회원 기능은 이용할 수 없지만 공개 작품은 볼 수 있습니다.</p>
@@ -59,7 +61,7 @@ export default function PrivacyPage() {
             <li><strong>Supabase:</strong> 회원 인증, 데이터베이스 및 업로드 파일 저장. 현재 프로젝트의 주 저장 리전은 호주 시드니입니다. 인증·지원 및 하위 처리업체의 처리 위치는 Supabase 계약과 하위 처리업체 안내에 따릅니다. <a href="https://supabase.com/legal/dpa">데이터 처리 계약</a> · <a href="https://supabase.com/privacy">개인정보 안내</a></li>
             <li><strong>Vercel:</strong> 웹페이지 제공, 서버 요청 처리 및 운영 로그. 글로벌 인프라에서 접속 정보와 서버 요청 데이터가 처리될 수 있습니다. <a href="https://vercel.com/legal/dpa">데이터 처리 계약</a> · <a href="https://vercel.com/legal/privacy-notice">개인정보 안내</a></li>
             <li><strong>Cloudflare:</strong> 도메인과 DNS 관리 및 대표 이메일의 수신 전달. 사이트 접속에 필요한 도메인 조회와 문의 이메일 전달 처리가 이루어집니다. <a href="https://www.cloudflare.com/privacypolicy/">개인정보 안내</a></li>
-            <li><strong>Google 및 Kakao:</strong> 이용자가 선택한 소셜 로그인 인증. <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a> · <a href="https://www.kakao.com/policy/privacy">Kakao 개인정보처리방침</a></li>
+            <li><strong>Google, Apple 및 Kakao:</strong> <a href="https://www.apple.com/kr/legal/privacy/">Apple 개인정보처리방침</a> ·  이용자가 선택한 소셜 로그인 인증. <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a> · <a href="https://www.kakao.com/policy/privacy">Kakao 개인정보처리방침</a></li>
             <li><strong>Gmail:</strong> 운영자에게 이메일로 문의할 때 회신 이메일과 문의 내용이 Google 메일 서비스에서 처리됩니다.</li>
           </ul>
           <p>회원 인증, 저장 및 서버 처리에 필요한 데이터는 해당 기능 이용 시 네트워크를 통해 전달됩니다. 국외 처리를 원하지 않는 경우 회원 기능 이용을 중단하고 계정 삭제를 요청할 수 있습니다. 로그인 없이 방문할 때도 웹페이지 전달에 필요한 접속 정보 처리는 발생합니다.</p>
@@ -101,7 +103,8 @@ export default function PrivacyPage() {
         <p>BOTTOPIA STUDIO is an individually operated AI video portfolio and creator community based in Korea. Effective date: September 13, 2026.</p>
         <p>We use your social account identifier, email and available profile information for sign-in, account management and profile setup. Google access is limited to openid, userinfo.email and userinfo.profile. We do not access your Google password, Gmail messages, contacts or Drive files. Google user data is not sold for advertising or used to train AI models.</p>
         <p>Published profiles, works, prompts and comments can be viewed by visitors. Review your display name before publishing. Your login email is not automatically published as a contact email. Others may retain copies of public content.</p>
-        <p>Supabase handles authentication, database records and files; the project’s primary storage region is Sydney, Australia. Vercel serves the website and server requests using global infrastructure. Cloudflare manages the domain, DNS and incoming support email forwarding. Data may be processed outside your country. Google or Kakao handles the sign-in method you select, and Gmail processes messages sent to our support address.</p>
+        <p>Supabase handles authentication, database records and files; the project’s primary storage region is Sydney, Australia. Vercel serves the website and server requests using global infrastructure. Cloudflare manages the domain, DNS and incoming support email forwarding. Data may be processed outside your country. Google, Apple or Kakao handles the sign-in method you select, and Gmail processes messages sent to our support address.</p>
+        <p>Apple may provide a relay address. Member IDs and coupon redemption records prevent duplicate grants. Order references, evidence references and revisions support settlement.</p>
         <p>Account information is retained to provide your membership, and published content to provide the corresponding features. Contact us for access, correction, deletion, withdrawal or account closure. Deletion is handled manually after verifying the request; revoking Google access or signing out does not automatically delete existing data. Provider logs and backups follow their respective retention schedules.</p>
         <p>Authentication cookies maintain your session and local storage remembers your language. We have not installed advertising pixels or Google Analytics in the site code. Membership is for people aged 14 or older, subject to any higher consent age and guardian-consent requirements in your jurisdiction.</p>
         <p>Privacy and account requests: <a href={operatorMailto}>{operatorEmail}</a>. Where applicable, you may also exercise data portability rights or complain to your local privacy regulator.</p>

@@ -6,6 +6,8 @@ export const authProviders = [
   // Explicitly enabled by the site owner. Supabase still enforces the actual OAuth configuration.
   // Do not let the stale deployment-only flag hide this configured provider again.
   { id: 'kakao', provider: 'kakao', name: 'Kakao', enabled: true },
+  // Activated at runtime only when Supabase reports Apple as enabled.
+  { id: 'apple', provider: 'apple', name: 'Apple', enabled: false },
 ] as const satisfies readonly { id: string; provider: Provider; name: string; enabled: boolean }[];
 
 export type AuthProvider = (typeof authProviders)[number];

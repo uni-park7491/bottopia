@@ -73,3 +73,32 @@
   .credits-balances .credits-card { padding:18px 16px; }
   .credits-admin-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+.credits-coupon,#direct-grant { scroll-margin-top:120px; }
+.credits-coupon { margin:24px 0; }
+.credits-shell .credits-heading,.credits-coupon { word-break:keep-all; overflow-wrap:anywhere; }
+.credits-coupon .credits-status:not(.is-error) { color:var(--site-text); font-weight:600; }
+.credits-coupon .credits-section-heading,.coupon-code { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.credits-coupon .credits-form { margin:0; align-items:end; gap:12px; }
+.credits-coupon .coupon-entry { grid-template-columns:minmax(0,1fr) auto; }
+.credits-coupon .coupon-issue { grid-template-columns:1fr 1fr 1.4fr auto; }
+.credits-coupon label,.credits-coupon input { min-width:0; box-sizing:border-box; }
+.credits-coupon input:not([type]) { text-transform:uppercase; }
+.credits-coupon .credits-primary-button { min-height:50px; background:var(--brand-lime); border-color:var(--brand-lime); color:#141811; }
+.credits-coupon button:disabled { cursor:not-allowed; }
+.credits-coupon :focus-visible { outline:2px solid var(--site-accent); outline-offset:3px; }
+.coupon-usage,.coupon-records { color:var(--site-muted); font-size:14px; }
+.coupon-records,.coupon-code { margin-top:18px; }
+.coupon-records summary { cursor:pointer; line-height:2; }
+.coupon-records .credits-ledger { max-height:440px; overflow-y:auto; padding:0 5px; }
+.coupon-pages { display:flex; justify-content:space-between; margin-top:12px; }
+.coupon-records li div { align-items:center; color:var(--site-text); }
+.coupon-records li div+div { margin-top:8px; color:var(--site-muted); }
+.coupon-code code { overflow-wrap:anywhere; font-size:17px; user-select:all; }
+@media(max-width:760px){
+  .credits-coupon .coupon-issue { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .coupon-issue label:last-of-type,.coupon-issue button { grid-column:1/-1; }
+}
+@media(max-width:460px){
+  .credits-coupon .coupon-entry { grid-template-columns:minmax(0,1fr); }
+}

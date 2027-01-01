@@ -51,3 +51,17 @@ label{display:grid;gap:6px;min-width:0;font-size:14px;color:#ced0d7}textarea{res
  .request ol{font-size:14px}.request h1{font-size:36px}.request .label,.request ol{margin:12px 0}
  .preview{height:178px}
 }
+
+/* Member pages */
+.member-login .oauth,.member-settings .button,.member-settings button { min-height:46px; font-weight:600 }
+.member-login [data-provider=apple] { color:#111; background:white; border-color:white }
+.member-login #notice:empty { display:none }
+.member-settings .wallet-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+.member-settings .wallet-actions a { padding:0 8px; font-size:14px; white-space:nowrap }
+.member-settings #balance { font-variant-numeric:tabular-nums; letter-spacing:-.04em; overflow-wrap:anywhere }
+.member-settings .member-ops { display:grid; border-block:1px solid #37393e; padding:16px 0 6px }
+.member-settings .member-ops h2 { font-size:13px; color:#aaafb9; margin-bottom:6px }
+.member-settings .member-ops a { min-height:44px; display:flex; align-items:center; color:#eee; font-size:15px }
+.member-settings .member-ops a:hover,.member-settings .member-ops a:focus-visible { color:#b7caff }
+.member-settings #out { border:0; background:transparent; color:#c8cbd2 }
+@media(max-width:400px){.member-settings,.member-login{padding:16px 13px;margin:12px auto}}
