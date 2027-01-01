@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           {next.startsWith('/studio') && <p className="login-description">{({ ko: '로그인 후 크리에이터 승인 상태를 확인하고 작품을 공유할 수 있습니다. 작품 감상은 로그인 없이, 프롬프트 열람·복사는 로그인 후 가능합니다.', en: 'Sign in to check your creator approval and share work. Works are public; viewing and copying prompts requires sign-in.', zh: '登录后可查看创作者审核状态并分享作品。作品可公开浏览，查看和复制提示词需要登录。', ja: 'ログイン後、承認状況を確認して作品を共有できます。作品は公開、プロンプトの閲覧・コピーはログイン後に利用できます。' })[locale]}</p>}
           {params.error && <p className="login-notice" role="alert">{params.error === 'setup' ? t.setup : t.error}</p>}
           <MemberLogin locale={locale} returnTo={next} />
-          <a className="login-skip" href="/#home">{({ ko: '로그인 없이 창작실 열기 →', en: 'Open Studio without signing in →', zh: '无需登录，浏览首页 →', ja: 'ログインせずにホームフィードを見る →' })[locale]}</a>
+          <a className="login-skip" href="/#explore">{({ ko: '로그인 없이 둘러보기 →', en: 'Explore without signing in →', zh: '无需登录，浏览作品 →', ja: 'ログインせずに作品を見る →' })[locale]}</a>
           <p className="login-privacy">{t.privacy}</p>
           <p className="login-privacy"><Link href="/privacy">{({ ko: '개인정보처리방침', en: 'Privacy Policy', zh: '隐私政策', ja: 'プライバシーポリシー' })[locale]}</Link></p>
           <nav className="login-languages" aria-label="Language">{(['ko', 'en', 'zh', 'ja'] as const).map((lang, i) => <Link key={lang} lang={lang} aria-current={lang === locale ? 'page' : undefined} href={`/login?${new URLSearchParams({ lang, next, ...(params.reason === 'prompt' ? { reason: 'prompt' } : {}), ...(typeof params.error === 'string' ? { error: params.error } : {}) })}`}>{['한국어', 'English', '中文', '日本語'][i]}</Link>)}</nav>

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  amountKeys, amountLabels, economics, kstDay, maxAmount, pendingLabels, statusLabels, summarize,
+  amountKeys, amountLabels, economics, initialAmounts, kstDay, maxAmount, pendingLabels, statusLabels, summarize,
   type Amounts, type Entry, type Order, type Period, type Report, type Save,
 } from '../../../lib/settlement/model';
 import styles from './settlement.module.css';
@@ -54,9 +54,9 @@ function OrderEditor({ order, day, close, saved }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState<Entry['status']>(order?.status ?? 'draft');
-  const [target, setTarget] = useState('');
+  const [target, setTarget] = useState('30');
   const [notes, setNotes] = useState(order?.evidence ?? '');
-  const [fields, setFields] = useState(() => Object.fromEntries(amountKeys.map(key => [key, order ? String(order[key]) : ''])));
+  const [fields, setFields] = useState(() => initialAmounts(order));
   const voiding = status === 'void';
   const values = Object.fromEntries(amountKeys.map(k => [k, voiding && order ? order[k] :
     k === 'received' && status === 'draft' ? 0 : /^\d{1,12}$/.test(fields[k]) ? Number(fields[k]) : NaN])) as Amounts;
@@ -128,6 +128,7 @@ function OrderEditor({ order, day, close, saved }: {
       {!voiding && amountKeys.map(key => <label key={key}>{amountLabels[key]} (원)
         <input inputMode="numeric" pattern="[0-9]{1,12}" maxLength={12} required
           disabled={key === 'received' && status === 'draft'} value={key === 'received' && status === 'draft' ? '0' : fields[key]}
+          onFocus={event => { if (event.currentTarget.value === '0') event.currentTarget.select(); }}
           onChange={event => setFields({ ...fields, [key]: event.target.value })} />
       </label>)}
       <label className={styles.wide}>{voiding ? '취소 사유' : '증빙 메모'}{status === 'draft' ? ' (선택)' : ' (필수)'}
@@ -135,7 +136,7 @@ function OrderEditor({ order, day, close, saved }: {
           placeholder="증빙 문서 번호와 확인 내용 · 개인정보 제외" /></label>
     </fieldset>
     {!voiding && <>
-      <p>매체비는 광고주가 직접 부담합니다. 유료 제작과 무료 시안, 쿠폰의 실제 원가는 중복 없이 구분하세요. 초안에서는 입금 누계를 기록하지 않습니다.</p>
+      <p>비용이 없는 항목은 0원으로 두세요. 매체비는 광고주가 직접 부담합니다. 유료 제작과 무료 시안, 쿠폰의 실제 원가는 중복 없이 구분하세요. 초안에서는 입금 누계를 기록하지 않습니다.</p>
       {valid && <Metrics values={[
         ['직접비', won(calc.costs)], ['손익', won(calc.profit)], ['마진율', percent(calc.margin)],
         [status === 'draft' ? '광고주 예상 부담' : '미수금', won(status === 'draft' ? values.fee + values.media : calc.outstanding)],

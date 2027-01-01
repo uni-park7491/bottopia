@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { createSettlementHandlers } from '../lib/settlement/server.ts';
-import { economics, summarize, kstDay } from '../lib/settlement/model.ts';
+import { economics, initialAmounts, summarize, kstDay } from '../lib/settlement/model.ts';
 import { ordersCsv } from '../lib/settlement/csv.ts';
 
 const owner = crypto.randomUUID(), member = crypto.randomUUID();
@@ -22,6 +22,13 @@ const post = (payload = save(), from = origin) => new Request(url, {
 const fixture = (overrides = {}) => createSettlementHandlers({
   user: async () => ({ id: owner }), owner: async () => ({ id: owner }), guard: async () => null,
   rpc: async () => { throw new Error('private failure'); }, ...overrides,
+});
+
+test('new orders start with zero costs, keep fee and receipts explicit and preserve saved edits', () => {
+  const fresh = initialAmounts(null);
+  assert.deepEqual(fresh, {fee:'',received:'',media:'0',production:'0',labor:'0',trial:'0',coupon:'0',other:'0'});
+  const saved = initialAmounts(entry);
+  for (const k in saved) assert.equal(saved[k], String(entry[k]));
 });
 
 test('settlement dates, weighted margin, partial payment and separation of media, drafts, voids and zero fees', () => {

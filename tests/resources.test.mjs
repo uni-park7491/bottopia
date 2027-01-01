@@ -54,11 +54,13 @@ test('topic, format and normalized text filters compose; empty input restores al
   assert.ok(filterResources(feed.items,'all','all','  ＧｉｔＨｕｂ  ').length > 0);
 });
 
-test('retired navigation goes to Studio and the member tools label stays aligned', () => {
+test('member pages use the same campaign, canvas and discovery routes as the public site', () => {
   for(const file of ['app/components/SiteHeader.tsx','app/components/MobileApp.tsx']) {
-    const ui=read(file); assert.ok(ui.includes('/#home') && ui.includes('/ads') && ui.includes('/tools'));
+    const ui=read(file); assert.ok(ui.includes('/#board') && ui.includes('/#ads') && ui.includes('/#explore') && ui.includes('/tools'));
   }
   const header=read('app/components/SiteHeader.tsx');
+  assert.doesNotMatch(header,/매장|#home|#canvas/);
+  for (const route of ['/#image','/#video','/#director','/#connect']) assert.ok(header.includes(route));
   assert.match(header,/labels\[locale\]\[7\]/);
   assert.match(read('app/mobile-app.css'),/min-width:761px\) and \(max-width:1279px/);
   for(const path of ['resources','fun','fun/saju']) assert.match(read(`app/${path}/page.tsx`),/metadata/);
