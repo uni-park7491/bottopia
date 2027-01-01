@@ -11,9 +11,9 @@
     "start": "next start",
     "lint": "eslint . --ignore-pattern .next",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "prebuild": "node web-studio/build.cjs",
-    "predev": "node web-studio/build.cjs",
-    "studio": "node web-studio/build.cjs"
+    "prebuild": "node web-bottopia/build.cjs",
+    "predev": "node web-bottopia/build.cjs",
+    "studio": "node web-bottopia/build.cjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "1.2.7",

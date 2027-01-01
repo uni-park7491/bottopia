@@ -19,6 +19,7 @@ import { recoverRequestJob } from './canvas-job-recovery';
 import { quoteCredits } from '../../../lib/credits/pricing';
 import { applyCanvasAgentPlan, type CanvasAgentPlan } from '../../../lib/canvas/agent-plan';
 import { commitCanvasEdit } from '../../../lib/canvas/edit';
+import { isCloudId, toCloudProject } from '../../../lib/canvas/cloud-contract';
 import CanvasAgentPanel from './CanvasAgentPanel';
 import { pinchViewport } from '../../../lib/canvas/viewport';
 import { nodesInSelection, selectionBounds, type SelectionBounds } from '../../../lib/canvas/selection';
@@ -283,6 +284,21 @@ export default function CanvasWorkspace({ memberId, onOpenTools, active = true }
       setProjects(rows);
       // Fast Refresh reruns effects; preserve an already active draft for this member.
       if (ownerRef.current === memberId && projectRef.current) return;
+      const requested = new URLSearchParams(window.location.search).get('project');
+      if (isCloudId(requested)) {
+        // A deliberate copy gets its own identity. Existing local media, jobs and cloud revisions stay intact.
+        const options = { credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: abort.signal } as const;
+        const session = await fetch('/api/auth/session', options);
+        if (!session.ok || (await session.json()).user?.id !== memberId) throw new Error('로그인 계정을 확인해 주세요.');
+        const response = await fetch('/api/canvas/projects/' + requested, options);
+        if (!response.ok) throw new Error('계정 프로젝트를 열지 못했습니다. 원본은 그대로 유지됩니다.');
+        const copy = toCloudProject((await response.json()).project);
+        if (copy.id !== requested) throw new Error('프로젝트 정보를 확인해 주세요.');
+        if (cancelled || projectRef.current) return;
+        adopt({ ...copy, id: crypto.randomUUID(), title: copy.title.slice(0, 155) + ' 사본' }, [], null);
+        setMessage('계정 저장본을 사본으로 열었습니다. 원본과 기기의 미디어는 그대로 유지됩니다.');
+        return;
+      }
       const first = rows[0];
       const [saved, media] = first ? await Promise.all([loadProjectSnapshot(memberId, first.id), loadAssets(memberId, first.id)]) : [null, [] as CanvasAsset[]];
       if (!cancelled && !(ownerRef.current === memberId && projectRef.current)) adopt(saved?.project ?? createProject(), media, saved?.revision ?? null);

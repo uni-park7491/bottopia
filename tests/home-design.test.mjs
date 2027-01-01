@@ -6,19 +6,25 @@ const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8'
 
 test('the public root serves the complete Studio document without the old archive', () => {
   const handler = read('app/route.ts');
-  assert.match(handler, /web-studio\/index.generated.html/);
+  assert.match(handler, /web-bottopia\/index.generated.html/);
   assert.match(handler, /text\/html/);
-  assert.match(JSON.parse(read('package.json')).scripts.prebuild, /studio\/build.cjs/);
-  const home=read('web-studio/local.js'), studio=read('web-studio/app.js');
-  assert.match(home,/빈자리, 광고로/);
-  assert.match(home,/loc-feature/);
-  assert.match(home,/href="\/ads"/);
-  assert.match(home,/controls playsinline preload="metadata"/);
-  for(const screen of ['home','local','canvas','studio','explore','library','jobs','ads','promote','batch']) assert.ok(studio.includes("'"+screen+"'"));
-  for(const path of ['/tools','/tools?tab=canvas','/tools?tab=audio','/tools?tab=scenes','/privacy','/profile']) assert.ok(studio.includes('href="'+path+'"'));
-  assert.doesNotMatch(studio, /CreatorArchive|\/api\/works/);
-  for(const title of ['손익 계산','매장 정보','빈자리 안내','결과 기록','지점 비교'])assert.ok(home.includes(title));
-  for(const {file} of Object.values(JSON.parse(read('web-studio/media.json')))) assert.ok(readFileSync(new URL('../web-studio/'+file,import.meta.url)).length>1000);
+  assert.match(JSON.parse(read('package.json')).scripts.prebuild, /web-bottopia\/build.cjs/);
+  const home=read('web-bottopia/showcase.js'), studio=read('web-bottopia/app.js');
+  assert.match(home,/이미지와 영상 창작부터 광고 제작과 집행 준비까지/);
+  assert.match(home,/playsinline preload="metadata"/);
+  assert.doesNotMatch(home,/빈자리, 광고로|가게 광고 6종|쿠폰 등록/);
+  for(const screen of ['image','video','ads','board','director','anime','explore','connect','request','credits']) assert.ok(studio.includes("'"+screen+"'"),screen);
+  assert.doesNotMatch(studio, /CreatorArchive|\/api\/works|\/api\/v1\/board/);
+  const member = read('web-bottopia/member.js');
+  for(const path of ['/tools?tab=canvas','/privacy','/profile','/api/credits','/admin/credits']) assert.ok(member.includes(path),path);
+  assert.match(member,/wallet.userId!==member.id/);
+  assert.match(read('web-bottopia/cloud.js'),/expectedRevision/);
+  assert.match(read('web-bottopia/media-api.js'),/entry\?\.canGenerate===true/);
+  assert.match(read('web-bottopia/board.js'),/contextmenu/);
+  assert.match(read('web-bottopia/showcase.css'),/prefers-reduced-motion/);
+  for(const file of ['goblin.webp','goblin.mp4','cityStill.jpg','city.mp4','teaser.mp4','meal.jpg']) {
+    assert.ok(readFileSync(new URL('../web-bottopia/'+file,import.meta.url)).length > 1024);
+  }
   for(const file of ['films/goblin.webp','films/goblin.mp4','ads/look4.jpg','ads/look7.jpg']) {
     const size = readFileSync(new URL('../public/' + file, import.meta.url)).length;
     assert.ok(size > 1024 && size < (file.endsWith('.mp4') ? 20000000 : 350000));
@@ -27,7 +33,11 @@ test('the public root serves the complete Studio document without the old archiv
 
 test('guest ad studio is static, restricts network access and keeps links local', () => {
   const config = read('next.config.ts');
-  assert.match(config, /source: '\/ads', destination: '\/ads\/index.html'/);
+  assert.match(config, /source: '\/ads', destination: '\/#ads'/);
+  const ads = read('web-bottopia/ads.js');
+  assert.doesNotMatch(ads, /(sendBeacon|XMLHttpRequest|WebSocket)\s*\(|\/api\/campaign/);
+  assert.match(ads, /sessionStorage/);
+  assert.match(read('web-bottopia/account.js'), /\/api\/inquiries/);
   const html = read('public/ads/index.html');
   assert.match(html, /base href="\/ads\/"/);
   assert.match(html, /connect-src 'none'/);

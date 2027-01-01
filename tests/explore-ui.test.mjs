@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const source = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 
 test('studio never preloads former public feed and archived detail links avoid eager requests', () => {
-  assert.doesNotMatch(source('web-studio/index.html') + source('web-studio/app.js'), /\/api\/works/);
+  assert.doesNotMatch(source('web-bottopia/index.html') + source('web-bottopia/app.js'), /\/api\/works/);
   const archive = source('app/components/CreatorArchive.tsx');
   assert.match(archive, /prefetch=\{false\} href=\{`\/works/);
   assert.match(archive, /prefetch=\{false\} className="transmission-creator"/);

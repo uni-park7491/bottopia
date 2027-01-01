@@ -7,14 +7,14 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/:index(original|creators|community)', destination: '/#explore', permanent: false },
-      { source: '/:index(about|ecosystem|resources|fun)', destination: '/#home', permanent: false },
-      { source: '/canvas', destination: '/#canvas', permanent: false },
-      { source: '/create', destination: '/#home', permanent: false },
+      { source: '/:index(about|ecosystem|resources|fun)', destination: '/', permanent: false },
+      { source: '/canvas', destination: '/#board', permanent: false },
+      { source: '/ads', destination: '/#ads', permanent: false },
+      { source: '/ads/index.html', destination: '/#ads', permanent: false },
+      { source: '/image', destination: '/#image', permanent: false },
+      { source: '/video', destination: '/#video', permanent: false },
+      { source: '/create', destination: '/', permanent: false },
     ];
-  },
-  async rewrites() {
-    // The guest studio is a standalone client-only document outside the authenticated workspace.
-    return { beforeFiles: [{ source: '/ads', destination: '/ads/index.html' }], afterFiles: [], fallback: [] };
   },
   async headers() {
     return [{ source: '/:path*', headers: [

@@ -1,0 +1,95 @@
+.adstudio{--lime:#d1fa4b;color:#fbfbfb;background:#0d0e10;min-height:calc(100dvh - 64px)}
+.adstudio [hidden],.adstudio #photo-note:empty{display:none!important}
+.adstudio .adhead{margin-bottom:19px}
+.adstudio h1{font-size:clamp(25px,2.45vw,39px)}
+.adstudio h2{font-size:19px;letter-spacing:-.035em}
+.adstudio .row .actions button,.adstudio .adfields button,.adstudio #ad-remove{min-height:37px;padding:0 14px;font-size:14px}
+.adstudio #ad-sample,.adstudio #ad-remove{background:none;color:#c9cacc;border-color:#3a3b40}
+.adstudio #photo-note{font-size:14px;margin-bottom:18px}
+.adstudio .switch.adsteps{gap:22px;border-bottom:1px solid #303135;margin:0 0 21px}
+.adstudio .adsteps button{padding:0 0 10px;border-radius:0;min-height:38px;font-weight:560;border-bottom:2px solid transparent}
+.adstudio .adsteps button.sel{background:transparent;border-bottom-color:var(--lime);color:#fff}
+.adstudio .adtypes{display:flex;gap:6px;margin:0 0 17px}
+.adstudio .adtypes button{flex:none;min-height:35px;font-size:14px;font-weight:540;border-radius:20px;color:#c5c6c8;border:1px solid #38393c;background:none}
+.adstudio .adtypes [aria-pressed=true]{background:#f5f6f7;color:#0d0e10;border-color:#f5f6f7}
+.adstudio .workbench,.adstudio .panel{background:#17181b;border:1px solid #2b2c2f;border-radius:14px;padding:clamp(14px,1.7vw,26px)}
+.adstudio .workbench{grid-template-columns:minmax(0,1fr)}
+.adstudio .adlayout{grid-template-columns:minmax(0,1.7fr) minmax(330px,1fr);gap:18px}
+.adstudio .adpreview{gap:16px}
+.adstudio .adpreview .small{gap:3px;padding:3px;background:#101113;border-radius:10px}
+.adstudio .adpreview .small button{min-height:30px;padding:0 13px;font-size:13px}
+.adstudio .adpreview p{font-size:13px}
+.adstudio .drop{background:#111214;border-color:#48494e;padding:16px;font-size:13px;color:#a9aab0}
+.adstudio .drop:hover,.adstudio .drop:focus-within{border-color:var(--lime);background:#151615}
+.adstudio .drop strong{color:var(--lime);font-size:14px}
+.adstudio #ad-blank{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:clamp(145px,25vh,300px);gap:9px}
+.adstudio #ad-blank b{color:white;font-size:clamp(17px,1.42vw,22px);font-weight:570;letter-spacing:-.045em}
+.adstudio #ad-blank small{font-size:14px}
+.adstudio #ad-blank svg{margin-bottom:9px}
+.adstudio .adexports{padding:17px 0;border-block:1px solid #2e3034;display:grid;gap:12px}
+.adstudio .actions button{padding-inline:13px;font-size:14px}
+.adstudio .adfields{gap:13px}
+.adstudio .adfields .row{margin-top:6px}
+.adstudio .adfields .two{align-items:end}
+.adstudio .adfields #lines{background:transparent;color:var(--lime);border-color:#43453d}
+.adstudio .adheadline{display:flex;align-items:center;gap:14px;color:#c5c6c7}
+.adstudio .adheadline span{width:12px;text-align:center;font-weight:630}
+.adstudio .ranges input{min-height:30px;padding:0}
+.adstudio #decision{font-size:16px}
+.adstudio .renders div{grid-template-columns:minmax(0,1fr)}
+.adstudio .renders canvas{border:1px solid #38393d}
+.adstudio .primary{background:var(--lime);color:#131511}
+@media(max-width:890px){
+ .adstudio .adlayout{grid-template-columns:minmax(0,1fr)}
+ .adstudio #ad-blank{min-height:160px}
+ .adstudio .adpreview .ranges{gap:14px}
+ .adstudio .adpreview .actions>*{flex:auto}
+}
+@media(max-width:520px){
+ .adstudio .adhead{gap:12px}
+ .adstudio .switch.adsteps{justify-content:space-between;gap:6px}
+ .adstudio .adtypes button{padding-inline:6px;min-height:36px;font-size:14px;flex:1}
+ .adstudio .adpreview .small button{padding-inline:9px}
+ .adstudio .adpreview{gap:12px}
+ .adstudio #ad-blank{min-height:131px}
+ .adstudio #ad-blank b{font-size:16px}
+ .adstudio #ad-blank small{font-size:13px}
+ .adstudio .drop{padding:8px;font-size:12px}
+ .adstudio .row .actions{gap:7px}
+ .adstudio .row .actions button{padding-inline:9px}
+ .adstudio .adfields label{font-size:13px}
+ .adstudio .adpreview .actions{gap:6px}
+ .adstudio .adpreview .actions button{padding-inline:8px}
+ .adstudio .renders span{font-size:12px}
+ .adstudio h2{font-size:17px}
+ .adstudio .adexports{gap:9px;padding:12px 0}
+}
+/* On narrow screens the copy editor comes directly after the photo picker. */
+@media(max-width:890px){
+ .adstudio .adpreview:has(.drop){display:contents}
+ .adstudio .adpreview>.drop{order:-2}
+ .adstudio .adpreview:has(.drop)+.adfields{order:-1}
+ .adstudio .adlayout{gap:14px}
+ .adstudio .adpreview #ad-blank{min-height:120px}
+ .adstudio .adpreview .drop:not(.loaded) #ad-blank[hidden]{display:flex!important}
+}
+.ad-request .request{gap:clamp(26px,5vw,92px)}
+.ad-request .request>div{max-width:520px}
+.ad-request #order [hidden],.ad-request .order-error:empty{display:none!important}
+.ad-request .request .panel p{font-size:14px;line-height:1.55;color:#c7c8cf}
+.ad-request .request .panel .order-error{color:#ffc29e}
+.ad-request .order-consent{padding-block:14px;border-block:1px solid #35363c}
+.ad-request .order-consent label{font-weight:620;color:#fff}
+.ad-request .request .order-consent p{font-size:13px;color:#b9bbc1;margin:6px 0 0 23px}
+.ad-request .order-consent a,.ad-request .order-email{color:#d1fa4b;text-decoration:underline;text-underline-offset:3px}
+.ad-request .order-sent{outline:none}
+.ad-request .request textarea{font-family:inherit}
+.adstudio .ad-storage{margin:-8px 0 18px;color:#b8bbc1;font-size:13px}
+.adstudio .ad-storage button{margin-left:8px;padding:0;color:var(--lime);font-size:13px;background:none;border:0;min-height:28px}
+@media(max-width:880px){
+ .ad-request .request{gap:20px}
+ .ad-request .request h1{font-size:clamp(25px,6vw,36px);margin:12px 0}
+ .ad-request .request h1 br{display:none}
+ .ad-request .request ol{margin:16px 0;line-height:1.7;font-size:14px}
+ .ad-request .request .panel p,.ad-request .request p{font-size:14px}
+}
